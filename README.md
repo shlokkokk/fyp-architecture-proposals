@@ -2,6 +2,11 @@
 
 All project proposals, architecture blueprints, and security/runtime defenses organized by track.
 
+## Interactive Flowcharts & Faculty Guide
+
+* **[Interactive Architecture & Flowchart Studio (Live Site)](https://shlokkokk.github.io/fyp-architecture-proposals/diagrams/)** ([diagrams/index.html](diagrams/index.html)): Zoomable, editable flowcharts for all 6 proposals with Simple Explain Mode and Step-by-Step Walkthrough.
+* **[Complete Teacher Presentation & Viva Guide (PDF)](overview/FYP_Complete_Teacher_Guide.pdf)**: Plain-English walkthroughs, full architectures, and faculty Q&A across all 6 proposals.
+
 ## Proposals (Full Blueprints + PDFs)
 
 | # | Proposal | Markdown | PDF |

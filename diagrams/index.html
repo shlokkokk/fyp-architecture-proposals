@@ -406,6 +406,7 @@
   <div class="sep"></div>
   <button class="btn" onclick="addNode()">+ Add Node</button>
   <button class="btn" id="connectBtn" onclick="toggleConnectMode()">Connect Nodes</button>
+  <button class="btn" id="undoBtn" onclick="undo()" disabled>Undo</button>
   <button class="btn danger" onclick="deleteSelected()">Delete Selected</button>
   <div class="sep"></div>
   <button class="btn" onclick="exportSVG()">Export SVG</button>
@@ -910,6 +911,26 @@ let walkthroughMode = false;
 let walkthroughStep = 0;
 let connectMode = false;
 let connectSourceId = null;
+let undoStack = [];
+let dragStartSnapshot = null;
+
+function pushUndo(snapshot) {
+  undoStack.push(snapshot || JSON.stringify(diagrams));
+  if (undoStack.length > 30) undoStack.shift();
+  const btn = document.getElementById("undoBtn");
+  if (btn) btn.disabled = undoStack.length === 0;
+}
+
+function undo() {
+  if (!undoStack.length) return;
+  diagrams = JSON.parse(undoStack.pop());
+  selectedNodeId = null;
+  saveState();
+  renderTabs();
+  renderDiagram();
+  const btn = document.getElementById("undoBtn");
+  if (btn) btn.disabled = undoStack.length === 0;
+}
 
 let panX = 40, panY = 40, scale = 0.88;
 let isPanning = false, panStart = {x:0, y:0};
@@ -980,6 +1001,7 @@ function renderDiagram() {
       }
       selectNode(n.id, idx);
       dragNode = n;
+      dragStartSnapshot = JSON.stringify(diagrams);
       const rect = world.getBoundingClientRect();
       dragOffset.x = (e.clientX - rect.left) / scale - n.x;
       dragOffset.y = (e.clientY - rect.top) / scale - n.y;
@@ -1138,10 +1160,11 @@ function toggleSimpleMode() {
 
 function toggleWalkthrough() {
   walkthroughMode = !walkthroughMode;
-  document.getElementById("walkBtn").textContent = "Walkthrough: " + (walkthroughMode ? "On" : "Off");
-  document.getElementById("walkBtn").classList.toggle("active", walkthroughMode);
+  const btn = document.getElementById("walkBtn");
+  btn.textContent = "Walkthrough: " + (walkthroughMode ? "On" : "Off");
+  btn.classList.toggle("active", walkthroughMode);
   if (walkthroughMode && cur().nodes.length) {
-    walkthroughStep = Math.min(walkthroughStep, cur().nodes.length - 1);
+    walkthroughStep = Math.max(0, Math.min(walkthroughStep, cur().nodes.length - 1));
     selectedNodeId = cur().nodes[walkthroughStep].id;
   }
   renderDiagram();
@@ -1150,8 +1173,15 @@ function toggleWalkthrough() {
 function stepWalk(delta) {
   const nodes = cur().nodes;
   if (!nodes.length) return;
-  if (!walkthroughMode) toggleWalkthrough();
-  walkthroughStep = (walkthroughStep + delta + nodes.length) % nodes.length;
+  if (!walkthroughMode) {
+    walkthroughMode = true;
+    const btn = document.getElementById("walkBtn");
+    btn.textContent = "Walkthrough: On";
+    btn.classList.add("active");
+    walkthroughStep = delta >= 0 ? 0 : nodes.length - 1;
+  } else {
+    walkthroughStep = (walkthroughStep + delta + nodes.length) % nodes.length;
+  }
   selectedNodeId = nodes[walkthroughStep].id;
   renderDiagram();
 }
@@ -1174,6 +1204,7 @@ function handleConnectClick(id) {
   if (connectSourceId !== id) {
     const label = prompt("Arrow label (optional):", "Data / Control");
     if (label !== null) {
+      pushUndo();
       cur().edges.push({ from: connectSourceId, to: id, label: label.trim() });
       saveState();
     }
@@ -1184,6 +1215,7 @@ function handleConnectClick(id) {
 
 function addNode() {
   if (!confirm(`Add a new node to "${cur().name}"?`)) return;
+  pushUndo();
   const d = cur();
   const id = "n" + Date.now();
   const idx = d.nodes.length + 1;
@@ -1207,6 +1239,7 @@ function deleteSelected() {
   const n = cur().nodes.find(x => x.id === selectedNodeId);
   const name = n ? n.title : "this node";
   if (!confirm(`Delete "${name}" and its connected arrows?`)) return;
+  pushUndo();
   const d = cur();
   d.nodes = d.nodes.filter(n => n.id !== selectedNodeId);
   d.edges = d.edges.filter(e => e.from !== selectedNodeId && e.to !== selectedNodeId);
@@ -1231,6 +1264,7 @@ function closeEditModal() { document.getElementById("editModal").classList.remov
 function saveEditModal() {
   const n = cur().nodes.find(x => x.id === selectedNodeId);
   if (!n) return;
+  pushUndo();
   n.step = document.getElementById("mStep").value.trim() || n.step;
   n.title = document.getElementById("mTitle").value.trim() || n.title;
   n.sub = document.getElementById("mSub").value.trim();
@@ -1243,6 +1277,7 @@ function saveEditModal() {
 
 function resetCurrent() {
   if (!confirm(`Reset "${cur().name}" back to the default layout? Any custom edits on this diagram will be lost.`)) return;
+  pushUndo();
   diagrams[currentIdx] = structuredClone(DEFAULT_DIAGRAMS[currentIdx]);
   selectedNodeId = null;
   saveState();
@@ -1335,6 +1370,12 @@ viewport.addEventListener("mousedown", (e) => {
     viewport.classList.add("panning");
     panStart = { x: e.clientX - panX, y: e.clientY - panY };
     selectedNodeId = null;
+    if (walkthroughMode) {
+      walkthroughMode = false;
+      const btn = document.getElementById("walkBtn");
+      btn.textContent = "Walkthrough: Off";
+      btn.classList.remove("active");
+    }
     renderDiagram();
   }
 });
@@ -1355,7 +1396,11 @@ window.addEventListener("mousemove", (e) => {
 });
 
 window.addEventListener("mouseup", () => {
-  if (dragNode) saveState();
+  if (dragNode) {
+    if (dragStartSnapshot && dragStartSnapshot !== JSON.stringify(diagrams)) pushUndo(dragStartSnapshot);
+    dragStartSnapshot = null;
+    saveState();
+  }
   isPanning = false;
   dragNode = null;
   viewport.classList.remove("panning");
@@ -1369,6 +1414,8 @@ viewport.addEventListener("wheel", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (document.getElementById("editModal").classList.contains("open")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+  if (e.key === "Escape" && walkthroughMode) { toggleWalkthrough(); return; }
   if (e.key === "ArrowRight") stepWalk(1);
   if (e.key === "ArrowLeft") stepWalk(-1);
   if (e.key === "Delete" || e.key === "Backspace") deleteSelected();

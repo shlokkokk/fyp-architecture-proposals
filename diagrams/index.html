@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FYP Interactive Architecture &amp; Flowchart Studio</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --grid: #e2e8f0;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+  body.dark {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --grid: #1e293b;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    user-select: none;
+  }
+
+  /* Top Header & Tabs */
+  .topbar {
+    height: 54px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+    z-index: 20;
+    position: relative;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 10px;
+    border-right: 1px solid var(--border);
+  }
+  .brand span.dot {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    flex: 1;
+    padding: 4px 0;
+  }
+  .tabs::-webkit-scrollbar { height: 4px; }
+  .tab {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .tab:hover { border-color: var(--accent); color: var(--text); }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* Toolbar */
+  .toolbar {
+    height: 44px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 6px;
+    z-index: 19;
+    position: relative;
+    overflow-x: auto;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { color: #dc2626; }
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+  .zoom-readout {
+    font-size: 12px; font-weight: 600; color: var(--muted); min-width: 44px; text-align: center;
+  }
+
+  /* Canvas */
+  .viewport {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 98px);
+    overflow: hidden;
+    cursor: grab;
+    background-image: radial-gradient(var(--grid) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+  .viewport.panning { cursor: grabbing; }
+  .viewport.connect-mode { cursor: crosshair; }
+
+  .world {
+    position: absolute;
+    top: 0; left: 0;
+    transform-origin: 0 0;
+    width: 2400px;
+    height: 1400px;
+  }
+
+  svg.edges-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 2400px;
+    height: 1400px;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .edge-path {
+    fill: none;
+    stroke: #64748b;
+    stroke-width: 2.2;
+    transition: opacity 0.2s, stroke 0.2s;
+  }
+  .edge-path.highlight {
+    stroke: var(--accent);
+    stroke-width: 3.2;
+  }
+  .edge-path.dim { opacity: 0.18; }
+  .edge-label-bg {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1;
+    rx: 5;
+  }
+  .edge-label-text {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--muted);
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .edge-group.dim { opacity: 0.18; }
+
+  /* Nodes */
+  .node {
+    position: absolute;
+    width: 230px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 11px 13px;
+    cursor: move;
+    transition: box-shadow 0.15s, border-color 0.15s, opacity 0.2s, transform 0.15s;
+  }
+  .node:hover { border-color: var(--accent); }
+  .node.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow);
+  }
+  .node.dim { opacity: 0.22; }
+  .node-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .node-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: #fff;
+  }
+  .node-step {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .node-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.28;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .node-sub {
+    font-size: 11.2px;
+    color: var(--muted);
+    line-height: 1.35;
+    font-family: 'Cascadia Code', Consolas, monospace;
+  }
+
+  /* Category Colors */
+  .c-input { background: #2563eb; }
+  .b-input { border-top: 4px solid #2563eb; }
+  .c-core { background: #7c3aed; }
+  .b-core { border-top: 4px solid #7c3aed; }
+  .c-sec { background: #059669; }
+  .b-sec { border-top: 4px solid #059669; }
+  .c-warn { background: #d97706; }
+  .b-warn { border-top: 4px solid #d97706; }
+  .c-out { background: #0f766e; }
+  .b-out { border-top: 4px solid #0f766e; }
+
+  /* Bottom Explain & Walkthrough Drawer */
+  .explain-panel {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    width: 520px;
+    max-width: calc(100vw - 32px);
+    max-height: 46vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 13px 15px;
+    z-index: 15;
+  }
+  .explain-scroll {
+    overflow-y: auto;
+    padding-right: 4px;
+    flex: 1;
+  }
+  .explain-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .explain-hdr h4 {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .explain-body {
+    font-size: 12.4px;
+    line-height: 1.55;
+    color: var(--muted);
+    margin-bottom: 8px;
+    white-space: pre-line;
+  }
+  .glossary-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .glossary-box summary {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .glossary-box summary::-webkit-details-marker { display: none; }
+  .glossary-box summary::after { content: "▸"; font-size: 12px; }
+  .glossary-box[open] summary::after { content: "▾"; }
+  .glossary-list { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .glossary-item { margin-bottom: 3px; color: var(--text); }
+  .glossary-item b { color: var(--accent); }
+  .btn.explain-on {
+    background: #059669;
+    border-color: #059669;
+    color: #fff;
+  }
+  .explain-hint {
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Legend */
+  .legend {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    z-index: 15;
+    flex-wrap: wrap;
+  }
+  .leg-item { display: flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+  /* Edit Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 440px;
+    max-width: 92vw;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .modal h3 { margin: 0 0 12px 0; font-size: 15px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> FYP Architecture Studio</div>
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<div class="toolbar">
+  <button class="btn" onclick="zoomBy(1.15)">Zoom +</button>
+  <button class="btn" onclick="zoomBy(0.87)">Zoom -</button>
+  <span class="zoom-readout" id="zoomReadout">100%</span>
+  <button class="btn" onclick="fitToScreen()">Fit Screen</button>
+  <div class="sep"></div>
+  <button class="btn" id="simpleBtn" onclick="toggleSimpleMode()">Simple Explain Mode: Off</button>
+  <button class="btn primary" id="walkBtn" onclick="toggleWalkthrough()">Walkthrough: Off</button>
+  <button class="btn" onclick="stepWalk(-1)">Prev</button>
+  <button class="btn" onclick="stepWalk(1)">Next</button>
+  <div class="sep"></div>
+  <button class="btn" onclick="addNode()">+ Add Node</button>
+  <button class="btn" id="connectBtn" onclick="toggleConnectMode()">Connect Nodes</button>
+  <button class="btn danger" onclick="deleteSelected()">Delete Selected</button>
+  <div class="sep"></div>
+  <button class="btn" onclick="exportSVG()">Export SVG</button>
+  <button class="btn" onclick="exportJSON()">Export JSON</button>
+  <button class="btn" onclick="resetCurrent()">Reset Layout</button>
+  <button class="btn" onclick="toggleTheme()">Theme</button>
+</div>
+
+<div class="viewport" id="viewport">
+  <div class="legend">
+    <div class="leg-item"><span class="leg-dot c-input"></span>Input / Client</div>
+    <div class="leg-item"><span class="leg-dot c-core"></span>Core Engine</div>
+    <div class="leg-item"><span class="leg-dot c-sec"></span>Security / Gate</div>
+    <div class="leg-item"><span class="leg-dot c-warn"></span>Fault / Fallback</div>
+    <div class="leg-item"><span class="leg-dot c-out"></span>Verified Output</div>
+  </div>
+
+  <div class="world" id="world">
+    <svg class="edges-layer" id="edgesSvg">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"></path>
+        </marker>
+        <marker id="arrow-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"></path>
+        </marker>
+      </defs>
+    </svg>
+    <div id="nodesLayer"></div>
+  </div>
+
+  <div class="explain-panel" id="explainPanel">
+    <div class="explain-hdr">
+      <h4 id="exTitle">Select any node to inspect</h4>
+      <button class="btn" id="editNodeBtn" style="display:none;" onclick="openEditModal()">Edit Node</button>
+    </div>
+    <div class="explain-scroll">
+      <div class="explain-body" id="exBody">
+        Drag nodes to rearrange, scroll to zoom, drag background to pan, double-click any node to edit text, or turn on <b>Walkthrough</b> to step through the architecture live.
+      </div>
+      <details class="glossary-box" id="exGlossary" style="display:none;"></details>
+    </div>
+    <div class="explain-hint">
+      <span id="exHint">Double-click a node to edit • Arrow keys in Walkthrough</span>
+      <span id="exStepCounter"></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <h3>Edit Flowchart Node</h3>
+    <div class="field"><label>Step / Tag</label><input id="mStep"></div>
+    <div class="field"><label>Title</label><input id="mTitle"></div>
+    <div class="field"><label>Tech Stack / Subtitle</label><input id="mSub"></div>
+    <div class="field"><label>Category</label>
+      <select id="mCat">
+        <option value="input">Input / Client</option>
+        <option value="core">Core Engine</option>
+        <option value="sec">Security / Gate</option>
+        <option value="warn">Fault / Fallback</option>
+        <option value="out">Verified Output</option>
+      </select>
+    </div>
+    <div class="field"><label>Plain-English Explanation</label><textarea id="mDesc" rows="3"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeEditModal()">Cancel</button>
+      <button class="btn primary" onclick="saveEditModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_DIAGRAMS = [
+  {
+    id: "p1",
+    name: "01. Distributed GPU/RAM Mesh",
+    nodes: [
+      {
+        id: "n1", step: "01 • INPUT", cat: "input", x: 60, y: 210,
+        title: "Requester Laptop", sub: "Blender / FFmpeg / PyTorch",
+        desc: "User submits a heavy 3D render, video upscale, or AI job once.\n• Format Lock validates inputs before anything leaves: Blender runs with --disable-autoexec (blocks embedded Python scripts/drivers), AI enforces safetensors-only (bans pickle/.pt code execution), and video headers are pre-parsed in an isolated sandbox.",
+        simpleTitle: "Your Laptop (Submits Job)", simpleSub: "3D Video, Upscaling, or AI Task",
+        simpleDesc: "You submit one heavy job (like a 500-frame 3D animation or 40 GB AI task) from your laptop.\n• Why it's safe for workers: Before splitting the file, Format Lock strips/blocks any hidden runnable scripts (no Blender auto-run Python, no unsafe pickle AI files) so a malicious requester can't infect teammates' laptops.",
+        glossary: [["Format Lock", "Checks the file type and blocks hidden runnable scripts before sending."], ["--disable-autoexec", "Blender flag that stops embedded Python scripts from running."], ["safetensors", "Safe AI model format that stores numbers only (unlike pickle, which can run code)."]]
+      },
+      {
+        id: "n2", step: "02 • ENCRYPT", cat: "sec", x: 410, y: 210,
+        title: "Client AES-256-GCM", sub: "Blind Chunking • Zero Metadata",
+        desc: "Project is encrypted on the requester's machine and split into blind shards (e.g., chunk_9a4f.bin) so no single worker sees the whole project.",
+        simpleTitle: "Lock & Slice Into Pieces", simpleSub: "Encrypted Jigsaw Pieces",
+        simpleDesc: "Before leaving your laptop, the project is locked with a secret key and chopped into tiny unnamed pieces—so no teammate can see your whole file.",
+        glossary: [["AES-256-GCM", "Bank-grade encryption that locks data and detects any tampering."], ["Blind Chunking", "Renaming pieces to random IDs like chunk_9a4f.bin with zero project details."]]
+      },
+      {
+        id: "n3", step: "03 • CONTROL", cat: "core", x: 770, y: 60,
+        title: "Raft Coordinator", sub: "gRPC Heartbeats • Fencing Tokens",
+        desc: "Fault-tolerant control plane tracks idle GPUs/RAM across teammates, issues monotonic Fencing Tokens, and survives even if the requester closes their laptop.",
+        simpleTitle: "Smart Traffic Controller", simpleSub: "Assigns Work & Tracks Crashes",
+        simpleDesc: "Checks which teammates' laptops are free and how fast they are. Even if you close your laptop lid, this controller keeps the job running.",
+        glossary: [["Raft", "A consensus method so backup controllers take over if the main one crashes."], ["Fencing Token", "A numbered pass that blocks an old disconnected laptop from overwriting newer work."]]
+      },
+      {
+        id: "n4", step: "04 • MESH", cat: "core", x: 770, y: 360,
+        title: "WireGuard + QUIC Mesh", sub: "STUN/TURN NAT Hole-Punch",
+        desc: "Connects laptops across different home and college Wi-Fi networks with end-to-end mTLS encryption and zero manual port-forwarding.",
+        simpleTitle: "Private Encrypted Tunnel", simpleSub: "Connects Across Any Wi-Fi",
+        simpleDesc: "Connects laptops directly over home or college Wi-Fi using an encrypted tunnel—no router setup needed.",
+        glossary: [["WireGuard / QUIC", "Fast, modern encrypted networking protocols."], ["NAT Hole-Punching", "Technique that lets two laptops behind different Wi-Fi routers talk directly."], ["mTLS", "Two-way certificate check so only trusted team laptops can join."]]
+      },
+      {
+        id: "n5", step: "05 • WORKER", cat: "sec", x: 1130, y: 210,
+        title: "Rootless tmpfs Jail", sub: "RAM-Only • --network=none",
+        desc: "Work-stealing pulls chunks sized to each GPU (RTX 4060 grabs 10 frames; GTX 1650 grabs 2).\n• Decrypted strictly inside a RAM-only tmpfs container with --network=none, --read-only, --cap-drop=ALL, seccomp, and cgroups CPU/VRAM caps.\n• Auto-wiped on lease end with zero SSD residue.",
+        simpleTitle: "Locked RAM-Only Worker Box", simpleSub: "No Hard Drive • No Internet",
+        simpleDesc: "Each teammate's laptop pulls pieces matching its GPU speed (fast GPUs grab more, slower GPUs grab less—nobody waits on the slowest PC).\n• Everything runs inside a locked RAM-only box with zero internet and zero hard-drive writes. The moment a piece finishes, the worker's RAM is wiped clean.",
+        glossary: [["Work-Stealing", "Fast laptops grab more pieces automatically so nobody waits on the slowest PC."], ["tmpfs", "A temporary folder stored purely in RAM—leaves zero traces on the SSD."], ["--network=none", "Cuts off internet inside the box so data cannot be leaked."]]
+      },
+      {
+        id: "n6", step: "06 • MEMORY", cat: "warn", x: 1130, y: 420,
+        title: "Over-QUIC RAM Paging", sub: "Remote Swap • TEE Gate",
+        desc: "If a 40 GB job exceeds an 8 GB laptop's RAM, it pages spare RAM from peers over QUIC. Confidential IP is strictly routed to Hardware TEE nodes.",
+        simpleTitle: "Borrow Spare RAM Over Wi-Fi", simpleSub: "Stops 8 GB Laptops Crashing",
+        simpleDesc: "If a 40 GB job doesn't fit in an 8 GB laptop, it borrows unused RAM from another teammate's PC. Extra-secret jobs only run on hardware-locked chips.",
+        glossary: [["RAM Paging", "Using another computer's free memory as overflow space."], ["Hardware TEE", "Special CPU/GPU security enclave (Intel TDX / AMD SEV) that even the PC owner cannot peek into."]]
+      },
+      {
+        id: "n7", step: "07 • VERIFY", cat: "sec", x: 1490, y: 60,
+        title: "5% Spot-Check & Ledger", sub: "Hash Compare • Credit/Commune",
+        desc: "Random 5% duplicate chunks are verified across two workers to catch cheaters. Supports Free Lab Commune or Credit/Escrow mode + Energy dashboard.",
+        simpleTitle: "Anti-Cheat Spot Check", simpleSub: "Double-Checks Random Pieces",
+        simpleDesc: "Sends 5% of pieces to two laptops and compares their answers to catch anyone faking results. Can run as a free team pool or credit system.",
+        glossary: [["Proof-of-Compute", "Comparing output fingerprints from two workers to prove real work was done."], ["Dual-Mode Ledger", "Switch between Free College Commune or Credit Marketplace."]]
+      },
+      {
+        id: "n8", step: "08 • OUTPUT", cat: "out", x: 1490, y: 310,
+        title: "Erasure-Coded Store", sub: "MinIO + Reed-Solomon SSDs",
+        desc: "Finished chunks are stitched and stored redundantly across peer SSDs. Requester downloads the completed output anytime via Job ID.",
+        simpleTitle: "Crash-Proof Final Storage", simpleSub: "Ready to Download Anytime",
+        simpleDesc: "All finished pieces are stitched together and saved across multiple laptops—so even if one laptop dies, your final video/model is still safe.",
+        glossary: [["Reed-Solomon Erasure Coding", "Splits saved files with recovery math (like RAID) so losing a drive doesn't lose data."]]
+      }
+    ],
+    edges: [
+      { from: "n1", to: "n2", label: "Format Lock", simpleLabel: "Safety Check" },
+      { from: "n2", to: "n3", label: "Job Manifest", simpleLabel: "Job Plan" },
+      { from: "n2", to: "n4", label: "Encrypted Shards", simpleLabel: "Locked Pieces" },
+      { from: "n3", to: "n5", label: "Lease + Token", simpleLabel: "Assign Piece" },
+      { from: "n4", to: "n5", label: "mTLS Tunnel", simpleLabel: "Secure Link" },
+      { from: "n5", to: "n6", label: "RAM Spillover", simpleLabel: "Need More RAM" },
+      { from: "n5", to: "n7", label: "Output Hash", simpleLabel: "Check Answer" },
+      { from: "n7", to: "n8", label: "Verified Write", simpleLabel: "Save Result" }
+    ]
+  },
+  {
+    id: "p2",
+    name: "02. eBPF/XDP Kernel Firewall",
+    nodes: [
+      {
+        id: "n1", step: "01 • INGRESS", cat: "input", x: 60, y: 210,
+        title: "Raw Network Traffic", sub: "L2/L3/L4 Packets on NIC",
+        desc: "Incoming traffic (normal users + DDoS SYN/UDP floods) hits the Linux network card.",
+        simpleTitle: "Incoming Internet Traffic", simpleSub: "Real Users + Attack Floods",
+        simpleDesc: "Every web request or attack packet arrives here at the computer's network card.",
+        glossary: [["NIC", "Network Interface Card—the port/chip where internet data enters the computer."], ["L2/L3/L4", "Basic network address layers (MAC, IP, TCP/UDP port)."]]
+      },
+      {
+        id: "n2", step: "02 • DRIVER", cat: "core", x: 350, y: 210,
+        title: "eBPF / XDP Fast Path", sub: "Rust (aya) • XDP_DRV Ring",
+        desc: "100% pure software attached directly inside the Linux NIC driver RX ring (XDP_DRV with XDP_GENERIC fallback).\n• Inspects L2/L3/L4 headers in nanoseconds BEFORE Linux allocates sk_buff memory or wakes the OS network stack—dropping floods at line rate.",
+        simpleTitle: "Front-Door Packet Filter", simpleSub: "Checks Packets Before OS Memory",
+        simpleDesc: "Normally, Linux does heavy paperwork (allocating sk_buff memory and walking 5 layers) for every packet before iptables even checks it—so DDoS floods kill the CPU.\n• Our eBPF/XDP program sits right inside the network card driver (100% pure software) and drops bad packets in nanoseconds before Linux wastes any memory.",
+        glossary: [["eBPF / XDP", "Linux feature that runs tiny verified programs directly inside the network driver."], ["sk_buff", "Linux's heavy memory wrapper created for every normal packet—skipping it saves massive CPU."]]
+      },
+      {
+        id: "n3", step: "03 • DECISION", cat: "sec", x: 660, y: 65,
+        title: "XDP_DROP (Line-Rate)", sub: "Zero sk_buff • Token Bucket",
+        desc: "Known bad IPs, malformed headers, and rate-limit violators are dropped instantly at the driver door with near-zero CPU cost.",
+        simpleTitle: "Instant Drop at Front Door", simpleSub: "Blocks Attacks With Zero Lag",
+        simpleDesc: "Bad packets and flooders are thrown away immediately at the driver—before they can slow down the server.",
+        glossary: [["XDP_DROP", "Fastest possible drop command in Linux—discards the packet right off the wire."], ["Token Bucket", "A fair speed-limit rule per IP so one spammer can't hog bandwidth."]]
+      },
+      {
+        id: "n4", step: "04 • TELEMETRY", cat: "core", x: 660, y: 350,
+        title: "Per-CPU LRU BPF Maps", sub: "Lock-Free Ring Buffers",
+        desc: "Tracks SYN/ACK ratios, entropy, and burst velocity per CPU core with fixed LRU memory caps so attackers cannot OOM the kernel.",
+        simpleTitle: "Ultra-Fast Traffic Counters", simpleSub: "Fixed-Size Per-Core Memory",
+        simpleDesc: "Counts how fast each IP is sending traffic on each CPU core. Uses a fixed memory cap so attackers can never crash the system by flooding it.",
+        glossary: [["Per-CPU Map", "Each CPU core has its own counter so cores never wait on each other."], ["LRU", "Least Recently Used—automatically overwrites oldest entries when memory is full."]]
+      },
+      {
+        id: "n5", step: "05 • BRAIN", cat: "core", x: 980, y: 350,
+        title: "Go Control Plane", sub: "EWMA Baselines + JA3 Drift",
+        desc: "Reads ring buffers in user-space, learns normal traffic baselines automatically, and detects TLS/JA3 fingerprint anomalies.",
+        simpleTitle: "Self-Learning Traffic Brain", simpleSub: "Learns Normal vs. Attack Patterns",
+        simpleDesc: "Watches the traffic counters, learns what normal daily traffic looks like, and spots sudden botnet floods or weird encrypted connections.",
+        glossary: [["EWMA", "A moving average that smoothly learns normal traffic speed over time."], ["JA3 Drift", "Spotting fake bots by checking how their encrypted HTTPS handshake looks."]]
+      },
+      {
+        id: "n6", step: "06 • SAFETY", cat: "warn", x: 980, y: 65,
+        title: "Shadow Mode & Fail-Open", sub: "Canary Log • Watchdog TTL",
+        desc: "New rules run in Shadow/Canary mode first to avoid false positives. If the Go daemon crashes, watchdog TTLs expire dynamic bans safely.",
+        simpleTitle: "Safe Rule Test + Auto-Recover", simpleSub: "Never Locks Out Real Users",
+        simpleDesc: "Tests new block rules in 'log-only' mode first before blocking anyone. If the brain program crashes, temporary blocks auto-expire safely.",
+        glossary: [["Shadow / Canary Mode", "Dry-run mode that logs what would be blocked without hurting real users."], ["Fail-Open TTL", "Auto-expiring timer so a crash never cuts off legitimate internet traffic."]]
+      },
+      {
+        id: "n7", step: "07 • REPLAY", cat: "out", x: 1300, y: 210,
+        title: "Clean Traffic + .pcap Suite", sub: "XDP_PASS • Regression Tests",
+        desc: "Legitimate traffic passes to the OS stack; every blocked attack is saved into a replayable .pcap regression library.",
+        simpleTitle: "Safe Users + Recorded Attacks", simpleSub: "Normal Traffic & Replay Library",
+        simpleDesc: "Real users reach the app smoothly, while every blocked attack is recorded into a test file so we can replay and prove the firewall works.",
+        glossary: [[".pcap", "Standard packet recording file that can be replayed to test firewalls."], ["XDP_PASS", "Hands safe packets up to Linux normally."]]
+      }
+    ],
+    edges: [
+      { from: "n1", to: "n2", label: "RX Ring", simpleLabel: "Enters Driver" },
+      { from: "n2", to: "n3", label: "Malicious", simpleLabel: "Attack Packet" },
+      { from: "n2", to: "n4", label: "Metrics", simpleLabel: "Count Traffic" },
+      { from: "n4", to: "n5", label: "Ring Buffer", simpleLabel: "Send Stats" },
+      { from: "n5", to: "n6", label: "Canary Rule", simpleLabel: "Test New Rule" },
+      { from: "n6", to: "n2", label: "Hot Map Update", simpleLabel: "Apply Rule Live" },
+      { from: "n2", to: "n7", label: "XDP_PASS", simpleLabel: "Allow Safe Traffic" },
+      { from: "n5", to: "n7", label: "Save .pcap", simpleLabel: "Record Attack" }
+    ]
+  },
+  {
+    id: "p3",
+    name: "03. Autonomous Red-Team Engine",
+    nodes: [
+      {
+        id: "n1", step: "01 • INPUT", cat: "input", x: 60, y: 200,
+        title: "Target URL / Repo / Image", sub: "Roles: Guest, User A/B, Admin",
+        desc: "Minimal input: target URL and/or GitHub repo/Docker image, plus Twin-Only vs. Authorized-Live mode toggle.",
+        simpleTitle: "Website Link or Code Repo", simpleSub: "Optional Test Accounts",
+        simpleDesc: "You only give a website URL, GitHub repo, or Docker app—plus optional test logins (Guest, User A, User B, Admin) to test cross-user hacking.",
+        glossary: [["IDOR / BOLA", "Bug where User A can view or edit User B's private data by changing an ID."]]
+      },
+      {
+        id: "n2", step: "02 • RECON", cat: "core", x: 350, y: 90,
+        title: "Playwright SPA Crawler", sub: "DOM-Hash Dedup • API/WS",
+        desc: "Clicks through multi-step UI flows (login, OTP, checkout, GraphQL, WebSockets) while deduplicating dynamic DOM templates.",
+        simpleTitle: "Auto-Browser Explorer", simpleSub: "Clicks Flows Like a Human",
+        simpleDesc: "A real automated browser logs in, clicks buttons, fills forms, and maps every hidden API and WebSocket endpoint without getting stuck on repeat pages.",
+        glossary: [["Playwright", "Automated headless browser that interacts with modern JavaScript apps."], ["DOM-Hash Dedup", "Skips scanning 1,000 identical product pages with different IDs."]]
+      },
+      {
+        id: "n3", step: "03 • CODE", cat: "core", x: 350, y: 310,
+        title: "White-Box & Ghost Surface", sub: "Tree-sitter • Semgrep • Git",
+        desc: "Finds taint sinks, dead/unreachable functions, unused legacy routes, duplicate auth logic, and Git-history secrets.",
+        simpleTitle: "Source Code & Dead-Code Scan", simpleSub: "Finds Hidden Leaks & Old Routes",
+        simpleDesc: "Reads the app's source code to spot dangerous code paths, forgotten old API routes, bloated files, and leaked passwords in old Git commits.",
+        glossary: [["Ghost Surface", "Dead or forgotten code/routes still exposed to hackers."], ["Taint Analysis", "Tracing user input from a form straight to a dangerous database/shell command."]]
+      },
+      {
+        id: "n4", step: "04 • GRAPH", cat: "core", x: 660, y: 200,
+        title: "Neo4j Attack Graph + MCTS", sub: "Multi-Hop Chaining Planner",
+        desc: "Maps endpoints, tokens, and roles into Neo4j; uses Monte Carlo Tree Search to chain small bugs (e.g., IDOR -> token leak -> SSRF).",
+        simpleTitle: "Connect-the-Dots Attack Map", simpleSub: "Chains Small Bugs Together",
+        simpleDesc: "Draws a map of how pages, logins, and APIs connect—then uses smart game-AI search to chain small bugs into a real multi-step hack.",
+        glossary: [["Neo4j", "A graph database that stores connections between pages, users, and APIs."], ["MCTS", "Monte Carlo Tree Search—AI planning algorithm (like chess AI) to find winning attack chains."]]
+      },
+      {
+        id: "n5", step: "05 • SAFETY", cat: "warn", x: 960, y: 80,
+        title: "Blast-Radius & Allowlist", sub: "Live Target Guardrails",
+        desc: "Blocks destructive payloads (RCE, DROP TABLE, H2 race floods) on live targets; routes them strictly to the local twin.",
+        simpleTitle: "Live-Site Safety Brakes", simpleSub: "Blocks Destructive Tests Online",
+        simpleDesc: "Prevents the scanner from ever crashing or deleting data on a real live website—dangerous tests are forced into the local copy instead.",
+        glossary: [["Blast-Radius", "How much damage a test payload could cause if run on a live server."]]
+      },
+      {
+        id: "n6", step: "06 • TWIN", cat: "sec", x: 960, y: 310,
+        title: "Isolated Docker Target Twin", sub: "0% False-Positive Gate",
+        desc: "Spins up a local container copy of the target app and runs the full multi-hop exploit chain.\n• Zero-False-Positive Gate: Unverified LLM guesses are NEVER reported—only findings with a deterministic, replayable PoC inside the Twin pass.",
+        simpleTitle: "Safe Local Copy (0% Fake Bugs)", simpleSub: "Proves Every Exploit Works",
+        simpleDesc: "Normal scanners dump 500 false alarms. Instead, we boot a safe clone of the website locally in Docker and actually run the attack chain.\n• If the exploit doesn't work inside the clone, it is never reported—giving you 0% false positives and a replayable proof script.",
+        glossary: [["Docker Target Twin", "An isolated local container copy of the target app."], ["PoC", "Proof-of-Concept—a working replayable script proving the bug is 100% real."]]
+      },
+      {
+        id: "n7", step: "07 • PATCH", cat: "out", x: 1270, y: 200,
+        title: "Auto-Patch & Semgrep CI PR", sub: "PoC Blocked + Tests Pass",
+        desc: "Generates a code fix + custom Semgrep CI rule, verifies the PoC now fails and unit tests pass, and outputs the verified PR.",
+        simpleTitle: "Auto-Fix & Verified Pull Request", simpleSub: "Blocks Hack + Keeps App Working",
+        simpleDesc: "Writes the code fix automatically, re-runs the attack in the clone to prove the hack is blocked, runs normal app tests, and creates a ready-to-merge fix.",
+        glossary: [["Semgrep CI Rule", "An automated rule added to GitHub so nobody accidentally re-introduces the same bug."]]
+      }
+    ],
+    edges: [
+      { from: "n1", to: "n2", label: "Black-Box", simpleLabel: "Browse App" },
+      { from: "n1", to: "n3", label: "White-Box", simpleLabel: "Read Code" },
+      { from: "n2", to: "n4", label: "Endpoints/JWT", simpleLabel: "App Map" },
+      { from: "n3", to: "n4", label: "Sinks + Ghost", simpleLabel: "Code Clues" },
+      { from: "n4", to: "n5", label: "Chain Plan", simpleLabel: "Check Safety" },
+      { from: "n4", to: "n6", label: "Run Exploit", simpleLabel: "Test in Clone" },
+      { from: "n6", to: "n7", label: "Verified PoC", simpleLabel: "Write & Verify Fix" }
+    ]
+  },
+  {
+    id: "p4",
+    name: "04. Disposable Zero-Trust Browser",
+    nodes: [
+      {
+        id: "n1", step: "01 • CLIENT", cat: "input", x: 60, y: 220,
+        title: "Default Browser App / Mobile", sub: "Desktop App • WebRTC + Vault",
+        desc: "Installable Default Browser app (Windows/macOS/Linux) or Mobile Companion. Untrusted JS/PDFs never execute on the host; saved logins stay encrypted in the local Cookie Vault.",
+        simpleTitle: "Your Browser App (Safe Screen)", simpleSub: "Default Browser • Zero Local Risk",
+        simpleDesc: "Works like Chrome/Edge as your Default Browser. Untrusted websites never touch your real OS; passwords stay encrypted locally and unlock only for verified HTTPS sites.",
+        glossary: [["Default Browser", "Registers for http/https links just like Chrome or Edge."], ["Cookie Vault", "Encrypted local storage that only unlocks logins for exact verified HTTPS sites."]]
+      },
+      {
+        id: "n2", step: "02 • DRIVER", cat: "core", x: 420, y: 220,
+        title: "Cross-Platform MicroVM Driver", sub: "Firecracker / crosvm / libkrun",
+        desc: "Production-grade 1-microVM-per-tab across every platform:\n• Linux: Firecracker KVM (~125ms boot, ~5MB VMM overhead).\n• Windows (Home & Pro): Google's Rust-based crosvm (--features whpx) on Windows Hypervisor Platform—sandboxes every virtual device in its own child process.\n• macOS: libkrun directly on Apple Hypervisor.framework with virtio-vsock + virtio-gpu (Vulkan->Metal) for 60 FPS GPU-accelerated WebRTC.\n• Phones (Android/iOS): OS forbids third-party KVM, so phones use Zero-Server 3-Tier: (1) P2P Personal Home PC Gateway, (2) Peer Mesh Offload, or (3) Offline Android isolatedProcess / iOS nonPersistent sandbox.",
+        simpleTitle: "Production MicroVM Engine", simpleSub: "1 MicroVM/Tab • Zero-Server Phone Tiers",
+        simpleDesc: "Each desktop runs real hardware-isolated microVMs locally (separate OS kernel per tab):\n• Linux: AWS Firecracker (~125ms boot).\n• Windows (Home & Pro): Google crosvm (Rust, multi-process) using Windows' built-in WHPX hypervisor.\n• macOS: libkrun on Apple Hypervisor.framework with Apple GPU acceleration for smooth 60 FPS streaming.\n• Phones (Android/iOS): Since mobile OSes block third-party VMs, phones stream from (1) your own Home PC over WireGuard, (2) a Peer Mesh node, or (3) use an offline on-device sandbox (Android isolatedProcess / iOS nonPersistent).",
+        glossary: [["crosvm (WHPX)", "Google's memory-safe Rust microVM engine on Windows Home & Pro via WHPX."], ["libkrun (macOS)", "Firecracker-style microVM on Apple Hypervisor.framework with GPU-to-Metal acceleration."], ["Firecracker", "AWS's ultra-fast Rust microVM (~125 ms boot) on Linux KVM."], ["3-Tier Phone Mode", "P2P Home PC Gateway, Peer Mesh Offload, or offline Android isolatedProcess / iOS nonPersistent sandbox."]]
+      },
+      {
+        id: "n3", step: "03 • MEMORY", cat: "warn", x: 420, y: 430,
+        title: "CoW RAM/Disk + Hibernation", sub: "KSM/APFS • SIGSTOP/zram",
+        desc: "Read-only Copy-on-Write sharing + Auto-Hibernation:\n• Linux uses OverlayFS + KSM (~150-250MB/tab); macOS uses APFS 0-byte clonefile + memory ballooning; Windows uses crosvm sparse CoW disks.\n• Security: Only identical read-only base pages are shared; any write triggers hardware Copy-on-Write into a private page so Tab A can never read or overwrite Tab B.\n• Idle tabs >60s freeze via SIGSTOP/zram (0% CPU).",
+        simpleTitle: "Smart RAM Sharing & Freeze", simpleSub: "Saves RAM • 0% Idle CPU",
+        simpleDesc: "Think of 10 students sharing 1 printed textbook (read-only Chrome/OS base) while each gets a private notebook:\n• If Tab A downloads malware or edits memory, Copy-on-Write gives it a private copy—Tab B never sees it and can't be touched.\n• Tabs untouched for 60 seconds automatically freeze (SIGSTOP/zram) to use 0% CPU.",
+        glossary: [["KSM / APFS Clone", "Shares identical read-only memory/disk pages; edits trigger private Copy-on-Write."], ["SIGSTOP / zram", "Pauses idle tabs and compresses their memory until you click back."]]
+      },
+      {
+        id: "n4", step: "04 • STREAM", cat: "core", x: 780, y: 50,
+        title: "WebRTC Pixel/Audio Stream", sub: "VP9/H.264 • Adaptive FPS",
+        desc: "Streams only harmless video pixels to the user (60 FPS scrolling, 5 FPS static) and forwards mouse/keyboard events back.",
+        simpleTitle: "Harmless Video Pixel Stream", simpleSub: "Smooth Scroll • Low Bandwidth",
+        simpleDesc: "Sends only safe video pixels and audio to your screen, and sends your mouse clicks back—never any raw website scripts.",
+        glossary: [["Adaptive FPS", "Uses 60 frames/sec when scrolling and drops to 5 frames/sec when reading still text."]]
+      },
+      {
+        id: "n5", step: "05 • AIRLOCK", cat: "sec", x: 780, y: 390,
+        title: "Egress Gate, CDR & EXIF Scrub", sub: "Ask Permission • Block LAN/C2",
+        desc: "Default-deny Egress Gate + Airlock:\n• Network: Blocks LAN/SSRF IPs (10.x, 192.168.x, 169.254.169.254) and raw C2 ports; suspicious background beacons/uploads pause and prompt user permission.\n• Files: Downloads pass through CDR Airlock (strips JS/macros, flattens PDFs); uploads strip EXIF/GPS metadata.\n• Devices: Clipboard allows plain text only (silent read blocked); webcam/mic/USB blocked unless granted per-tab.",
+        simpleTitle: "Exit Gate & File Cleaner", simpleSub: "Asks Before Anything Leaves",
+        simpleDesc: "An airport security airlock around every tab so nothing sneaks in or out:\n• Network: Blocks scanning your local Wi-Fi (192.168.x.x) or cloud metadata; pauses suspicious uploads/redirects to ask your permission.\n• Files: Downloads are rebuilt cleanly (CDR strips PDF viruses); uploads strip hidden GPS/EXIF camera info.\n• Hardware: Clipboard is plain-text only; webcam/mic/USB are blocked unless you approve for that 1 tab.",
+        glossary: [["Egress Gate", "Checks every connection/file trying to leave the sandbox and asks the user first."], ["CDR Airlock", "Rebuilds downloaded PDFs/images cleanly so hidden malware is destroyed."], ["EXIF Scrub", "Strips hidden camera/GPS location data from files before uploading."]]
+      },
+      {
+        id: "n6", step: "06 • TRIPWIRE", cat: "sec", x: 780, y: 220,
+        title: "Syscall Tripwire & Honeypot", sub: "Auto-Kill + Forensic IOC Report",
+        desc: "eBPF/seccomp watches for sneaky shell spawns, C2 beacons, or silent clipboard/mic probing. On violation, instantly kills the tab and generates an IOC incident report.",
+        simpleTitle: "Sneaky-Behaviour Tripwire", simpleSub: "Auto-Kills & Reports Attacks",
+        simpleDesc: "If a website tries anything sneaky—like spawning a hidden shell, probing your webcam, or sending secret background data—it kills the tab instantly and files a report.",
+        glossary: [["Syscall Tripwire", "Real-time monitor that catches forbidden OS actions the millisecond they happen."], ["IOC Report", "Forensic summary of the attacker's URL, IP, and blocked behaviour."]]
+      },
+      {
+        id: "n7", step: "07 • WIPE", cat: "out", x: 1140, y: 220,
+        title: "Instant Tab Self-Destruct", sub: "Zero Disk Residue",
+        desc: "Closing the tab destroys the microVM and ephemeral memory in milliseconds—zero malware persistence.",
+        simpleTitle: "Instant Wipe on Tab Close", simpleSub: "Zero Traces Left Behind",
+        simpleDesc: "The moment you click 'X' to close the tab, that entire disposable environment is destroyed in milliseconds.",
+        glossary: [["Ephemeral", "Temporary—vanishes completely with zero files saved to disk."]]
+      }
+    ],
+    edges: [
+      { from: "n1", to: "n2", label: "Open URL", simpleLabel: "Open Link" },
+      { from: "n2", to: "n3", label: "Shared Pages", simpleLabel: "Share RAM" },
+      { from: "n2", to: "n4", label: "Pixels Only", simpleLabel: "Send Video" },
+      { from: "n4", to: "n1", label: "<50ms WebRTC", simpleLabel: "Live Stream", curve: -140 },
+      { from: "n2", to: "n5", label: "File/Clipboard", simpleLabel: "Clean Files" },
+      { from: "n2", to: "n6", label: "Syscall Watch", simpleLabel: "Watch Attacks" },
+      { from: "n6", to: "n7", label: "Tab Close", simpleLabel: "Close & Wipe" },
+      { from: "n5", to: "n7", label: "Sanitized", simpleLabel: "Done & Wipe" }
+    ]
+  },
+  {
+    id: "p5",
+    name: "05. Malware Decompiler Twin",
+    nodes: [
+      {
+        id: "n1", step: "01 • INPUT", cat: "input", x: 60, y: 200,
+        title: "Packed / Unknown Binary", sub: ".exe / ELF Sample",
+        desc: "Analyst submits an obfuscated or packed executable that would normally take days to reverse-engineer.",
+        simpleTitle: "Suspicious .exe / Program", simpleSub: "Scrambled Unknown File",
+        simpleDesc: "An analyst uploads a mysterious or scrambled program that would normally take days to understand manually.",
+        glossary: [["Packed Binary", "A program wrapped/encrypted to hide its real code from antivirus tools."]]
+      },
+      {
+        id: "n2", step: "02 • STATIC", cat: "core", x: 350, y: 100,
+        title: "Ghidra Headless + FLIRT", sub: "Skips ~80% Library Code",
+        desc: "Deterministically lifts assembly into C-like AST/CFG and uses FLIRT/FIDB signatures to filter out standard library boilerplate.",
+        simpleTitle: "Fast Code Scanner", simpleSub: "Skips 80% Boring Boilerplate",
+        simpleDesc: "Translates machine code into readable structure and immediately skips standard library code so we only analyze what the author wrote.",
+        glossary: [["Ghidra", "Free NSA reverse-engineering tool that converts machine code back to C-like code."], ["FLIRT/FIDB", "Fingerprints that recognize standard C/C++ library functions so we skip them."]]
+      },
+      {
+        id: "n3", step: "03 • SANDBOX", cat: "sec", x: 350, y: 310,
+        title: "QEMU + INetSim + Frida", sub: "Sleep-Skip • RAM Unpack",
+        desc: "Runs binary in QEMU with INetSim (fake DNS/HTTP/C2) and Frida.\n• Frida fast-forwards anti-sandbox sleep() delays to 0ms and dumps clean unpacked code straight from RAM the moment obfuscation finishes.",
+        simpleTitle: "Fake-Internet Lab + RAM Dump", simpleSub: "Unpacks Hidden Code Live",
+        simpleDesc: "Malware often hides its real code until it runs, or uses sleep(600) to stall sandboxes.\n• We run it in QEMU with fake internet (INetSim) so it thinks it's online, fast-forward sleep() timers to 0ms with Frida, and grab the clean unpacked code straight from RAM.",
+        glossary: [["INetSim", "Simulates fake DNS/websites so malware thinks it's online."], ["Frida", "Tool that hooks into a running program to skip sleep() delays and dump RAM."]]
+      },
+      {
+        id: "n4", step: "04 • SOLVER", cat: "warn", x: 670, y: 310,
+        title: "Scoped angr Branch Solver", sub: "15s Timeout on Flagged Paths",
+        desc: "Runs symbolic execution ONLY on locked conditional branches (e.g., secret kill-switch/password checks) with a hard 15s cap.",
+        simpleTitle: "Math Puzzle Solver", simpleSub: "Unlocks Secret Password Checks",
+        simpleDesc: "If malware hides behind a secret password or date check, this math solver cracks just that one lock in under 15 seconds.",
+        glossary: [["angr", "Symbolic execution engine that solves 'if (x == secret)' conditions mathematically."]]
+      },
+      {
+        id: "n5", step: "05 • LLM", cat: "core", x: 670, y: 100,
+        title: "Grounded Async LLM Lifter", sub: "No Raw-Hex Guessing",
+        desc: "Renames cryptic functions (FUN_00401a20) and adds comments strictly grounded in Ghidra structure + Frida runtime API truth.",
+        simpleTitle: "Evidence-Based AI Cleanup", simpleSub: "Renames Ugly Code Clearly",
+        simpleDesc: "Uses AI to rename ugly functions like FUN_00401a20 into clear names like decrypt_payload()—strictly based on real observed behavior, never guessing.",
+        glossary: [["Grounded LLM", "AI that only names/explains code using verified static + runtime facts."]]
+      },
+      {
+        id: "n6", step: "06 • OUTPUT", cat: "out", x: 990, y: 200,
+        title: "Clean C/Python + YARA/Sigma", sub: "~30–120s • Family Fingerprint",
+        desc: "Outputs human-readable decompiled code, behavior timeline, cross-sample family fingerprint, and ready-to-deploy YARA/Sigma rules.",
+        simpleTitle: "Readable Code + Antivirus Rule", simpleSub: "Done in 30–120 Seconds",
+        simpleDesc: "Produces clean C/Python code explaining what the program does, links it to known malware families, and generates detection rules.",
+        glossary: [["YARA / Sigma", "Industry-standard rule formats used by antivirus and SOC teams to catch threats."]]
+      }
+    ],
+    edges: [
+      { from: "n1", to: "n2", label: "Disassemble", simpleLabel: "Scan Structure" },
+      { from: "n1", to: "n3", label: "Detonate", simpleLabel: "Run Safely" },
+      { from: "n3", to: "n4", label: "Locked Branch", simpleLabel: "Solve Lock" },
+      { from: "n2", to: "n5", label: "Lifted AST", simpleLabel: "Code Structure" },
+      { from: "n3", to: "n5", label: "Runtime APIs", simpleLabel: "Live Behavior" },
+      { from: "n4", to: "n5", label: "Solved Inputs", simpleLabel: "Secret Keys" },
+      { from: "n5", to: "n6", label: "30-120s", simpleLabel: "Final Report" }
+    ]
+  },
+  {
+    id: "p6",
+    name: "06. Background Virtual-Display Android Agent",
+    nodes: [
+      {
+        id: "n1", step: "01 • INPUT", cat: "input", x: 60, y: 200,
+        title: "Natural Language / MCP Bridge", sub: "Phone Chat or Desktop MCP",
+        desc: "User gives a multi-step mobile goal via in-app chat, OR a desktop AI assistant (Claude Code / Codex) delegates mobile tasks directly to the phone over the built-in MCP Bridge.",
+        simpleTitle: "Phone Command or PC Delegation", simpleSub: "Voice/Text or Desktop MCP",
+        simpleDesc: "You type a goal on your phone (e.g., 'order food' or 'reply on WhatsApp'), OR your laptop AI assistant sends a mobile task directly to your phone over MCP.",
+        glossary: [["MCP Bridge", "Model-Context Protocol link letting desktop AI tools control phone tasks remotely."]]
+      },
+      {
+        id: "n2", step: "02 • DISPLAY", cat: "core", x: 380, y: 200,
+        title: "Hidden Background Virtual Display", sub: "Android 14+ • Wireless ADB",
+        desc: "Instead of hijacking your physical screen, the agent spawns a hidden virtual display via Wireless Debugging / Android VirtualDisplay.\n• You keep using your phone normally while the agent works in the background (with an optional live-view thumbnail).",
+        simpleTitle: "Hidden Second Screen on Phone", simpleSub: "Doesn't Hijack Your Screen",
+        simpleDesc: "Normally, phone automation locks your screen while clicking around. Here, the agent opens apps on a hidden background virtual screen—so you can keep watching YouTube or texting while it works.",
+        glossary: [["Virtual Display", "A hidden second screen inside Android where apps run invisibly in the background."], ["Wireless ADB", "Android's built-in debugging permission that lets the app control the virtual screen."]]
+      },
+      {
+        id: "n3", step: "03 • PERCEIVE", cat: "core", x: 700, y: 90,
+        title: "UI-Tree + On-Device OCR + Vision", sub: "Universal App & Web Control",
+        desc: "Parses any installed app or webpage without app-specific APIs by combining Accessibility UI-trees, on-device OCR, and screenshots.",
+        simpleTitle: "Reads Any App (Tree + OCR + Vision)", simpleSub: "Works With Every App",
+        simpleDesc: "Combines Android's button tree, on-device text reading (OCR), and screenshots so it can understand and use literally any app on your phone—even apps without APIs.",
+        glossary: [["OCR", "Optical Character Recognition—reads text directly from the screen image."], ["UI-Tree", "Android's live list of buttons, labels, and text boxes."]]
+      },
+      {
+        id: "n4", step: "04 • REASON", cat: "core", x: 700, y: 315,
+        title: "BYOM Multi-Provider Engine", sub: "OpenAI / Claude / Gemini / Local",
+        desc: "Zero centralized backend server: Bring Your Own Model (BYOM) connects directly to OpenAI-compatible, Anthropic, Gemini, OpenRouter, or local endpoints.",
+        simpleTitle: "Bring Your Own AI Model (BYOM)", simpleSub: "Zero Central Server • Private",
+        simpleDesc: "There is no middleman server reading your data. You plug in your own API key or account (Gemini, Claude, OpenAI, OpenRouter, or a local model).",
+        glossary: [["BYOM", "Bring Your Own Model—connects directly to your chosen AI provider with no central server."]]
+      },
+      {
+        id: "n5", step: "05 • GATE", cat: "warn", x: 1030, y: 200,
+        title: "Ask vs. Autonomous Safety Gate", sub: "Pauses on Financial/Critical Steps",
+        desc: "In Ask mode, any critical or financial action (payments, deletions, external sends) pauses and prompts the user before executing on the virtual display.",
+        simpleTitle: "Ask Mode Safety Lock", simpleSub: "Pauses Before Money / Critical Taps",
+        simpleDesc: "Switch between Autonomous mode and Ask mode. In Ask mode, the agent pauses and asks your permission before making payments, deleting anything, or sending messages.",
+        glossary: [["Ask Mode", "Human-in-the-loop safety check before sensitive actions execute."]]
+      },
+      {
+        id: "n6", step: "06 • ACT", cat: "out", x: 1360, y: 200,
+        title: "Virtual-Display Action Runner", sub: "Tap / Type / Scroll + Live Preview",
+        desc: "Dispatches taps, swipes, and text input strictly inside the background virtual display, updating the optional floating thumbnail and verifying the next screen.",
+        simpleTitle: "Background Tap & Live Thumbnail", simpleSub: "Completes Task Silently",
+        simpleDesc: "Performs the taps, scrolling, and typing inside the hidden background screen and shows a tiny optional live preview so you can watch its progress anytime.",
+        glossary: [["Live-View Thumbnail", "Small floating preview window showing what the background agent is doing."]]
+      }
+    ],
+    edges: [
+      { from: "n1", to: "n2", label: "Launch in Background", simpleLabel: "Open Hidden Screen" },
+      { from: "n2", to: "n3", label: "Screen State", simpleLabel: "Read Screen" },
+      { from: "n3", to: "n4", label: "Context + Image", simpleLabel: "Ask AI Brain" },
+      { from: "n4", to: "n5", label: "Next Action", simpleLabel: "Check Safety" },
+      { from: "n5", to: "n6", label: "Approved", simpleLabel: "Allow Action" },
+      { from: "n6", to: "n2", label: "Next Step Loop", simpleLabel: "Check Result", curve: 215 }
+    ]
+  }
+];
+
+let diagrams = JSON.parse(localStorage.getItem("fyp_diagrams_v10") || "null") || structuredClone(DEFAULT_DIAGRAMS);
+let currentIdx = 0;
+let selectedNodeId = null;
+let simpleMode = false;
+let walkthroughMode = false;
+let walkthroughStep = 0;
+let connectMode = false;
+let connectSourceId = null;
+
+let panX = 40, panY = 40, scale = 0.88;
+let isPanning = false, panStart = {x:0, y:0};
+let dragNode = null, dragOffset = {x:0, y:0};
+
+const viewport = document.getElementById("viewport");
+const world = document.getElementById("world");
+const nodesLayer = document.getElementById("nodesLayer");
+const edgesSvg = document.getElementById("edgesSvg");
+const tabsEl = document.getElementById("tabs");
+
+function saveState() {
+  localStorage.setItem("fyp_diagrams_v10", JSON.stringify(diagrams));
+}
+
+function cur() { return diagrams[currentIdx]; }
+
+function applyTransform() {
+  world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+  document.getElementById("zoomReadout").textContent = Math.round(scale * 100) + "%";
+}
+
+function renderTabs() {
+  tabsEl.innerHTML = "";
+  diagrams.forEach((d, i) => {
+    const btn = document.createElement("button");
+    btn.className = "tab" + (i === currentIdx ? " active" : "");
+    btn.textContent = d.name;
+    btn.onclick = () => {
+      currentIdx = i;
+      selectedNodeId = null;
+      walkthroughStep = 0;
+      renderTabs();
+      renderDiagram();
+      fitToScreen();
+    };
+    tabsEl.appendChild(btn);
+  });
+}
+
+function renderDiagram() {
+  const d = cur();
+  nodesLayer.innerHTML = "";
+
+  d.nodes.forEach((n, idx) => {
+    const el = document.createElement("div");
+    el.className = `node b-${n.cat}`;
+    if (n.id === selectedNodeId) el.classList.add("selected");
+    if (walkthroughMode && idx !== walkthroughStep) el.classList.add("dim");
+    el.style.left = n.x + "px";
+    el.style.top = n.y + "px";
+    el.dataset.id = n.id;
+    const showTitle = (simpleMode && n.simpleTitle) ? n.simpleTitle : n.title;
+    const showSub = (simpleMode && n.simpleSub) ? n.simpleSub : n.sub;
+    el.innerHTML = `
+      <div class="node-top">
+        <span class="node-badge c-${n.cat}">${escapeHtml(n.step)}</span>
+      </div>
+      <div class="node-title">${escapeHtml(showTitle)}</div>
+      <div class="node-sub">${escapeHtml(showSub)}</div>
+    `;
+
+    el.addEventListener("mousedown", (e) => {
+      e.stopPropagation();
+      if (connectMode) {
+        handleConnectClick(n.id);
+        return;
+      }
+      selectNode(n.id, idx);
+      dragNode = n;
+      const rect = world.getBoundingClientRect();
+      dragOffset.x = (e.clientX - rect.left) / scale - n.x;
+      dragOffset.y = (e.clientY - rect.top) / scale - n.y;
+    });
+
+    el.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      selectNode(n.id, idx);
+      openEditModal();
+    });
+
+    nodesLayer.appendChild(el);
+  });
+
+  renderEdges();
+  updateExplainPanel();
+}
+
+function renderEdges() {
+  const d = cur();
+  const defs = edgesSvg.querySelector("defs");
+  edgesSvg.innerHTML = "";
+  edgesSvg.appendChild(defs);
+
+  const nodeMap = {};
+  d.nodes.forEach((n, idx) => {
+    const dom = nodesLayer.querySelector(`[data-id="${n.id}"]`);
+    const w = dom ? dom.offsetWidth : 230;
+    const h = dom ? dom.offsetHeight : 96;
+    nodeMap[n.id] = { ...n, w, h, idx };
+  });
+
+  d.edges.forEach(edge => {
+    const a = nodeMap[edge.from];
+    const b = nodeMap[edge.to];
+    if (!a || !b) return;
+
+    const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+    const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+    const dx = bx - ax, dy = by - ay;
+
+    let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
+    if (edge.curve) {
+      x1 = ax;
+      y1 = edge.curve < 0 ? a.y : a.y + a.h;
+      x2 = bx;
+      y2 = edge.curve < 0 ? b.y : b.y + b.h;
+      c1x = x1; c1y = y1 + edge.curve;
+      c2x = x2; c2y = y2 + edge.curve;
+    } else if (Math.abs(dx) >= Math.abs(dy)) {
+      const dir = dx >= 0 ? 1 : -1;
+      x1 = dx >= 0 ? a.x + a.w : a.x;
+      y1 = ay;
+      x2 = dx >= 0 ? b.x : b.x + b.w;
+      y2 = by;
+      const bend = Math.max(55, Math.abs(x2 - x1) * 0.45);
+      c1x = x1 + dir * bend; c1y = y1;
+      c2x = x2 - dir * bend; c2y = y2;
+    } else {
+      const dir = dy >= 0 ? 1 : -1;
+      x1 = ax;
+      y1 = dy >= 0 ? a.y + a.h : a.y;
+      x2 = bx;
+      y2 = dy >= 0 ? b.y : b.y + b.h;
+      const bend = Math.max(45, Math.abs(y2 - y1) * 0.45);
+      c1x = x1; c1y = y1 + dir * bend;
+      c2x = x2; c2y = y2 - dir * bend;
+    }
+
+    const isHighlight = selectedNodeId && (edge.from === selectedNodeId || edge.to === selectedNodeId);
+    const isDim = walkthroughMode && !(a.idx === walkthroughStep || b.idx === walkthroughStep);
+
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "edge-group" + (isDim ? " dim" : ""));
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`);
+    path.setAttribute("class", "edge-path" + (isHighlight ? " highlight" : "") + (isDim ? " dim" : ""));
+    path.setAttribute("marker-end", isHighlight ? "url(#arrow-hi)" : "url(#arrow)");
+    g.appendChild(path);
+
+    const lbl = (simpleMode && edge.simpleLabel) ? edge.simpleLabel : edge.label;
+    if (lbl) {
+      const mx = 0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2;
+      const my = 0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2;
+      const lw = lbl.length * 6.5 + 14;
+
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", mx - lw / 2);
+      rect.setAttribute("y", my - 10);
+      rect.setAttribute("width", lw);
+      rect.setAttribute("height", 20);
+      rect.setAttribute("class", "edge-label-bg");
+      g.appendChild(rect);
+
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", mx);
+      txt.setAttribute("y", my + 4);
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("class", "edge-label-text");
+      txt.textContent = lbl;
+      g.appendChild(txt);
+    }
+    edgesSvg.appendChild(g);
+  });
+}
+
+function selectNode(id, idx) {
+  selectedNodeId = id;
+  if (typeof idx === "number") walkthroughStep = idx;
+  renderDiagram();
+}
+
+function updateExplainPanel() {
+  const d = cur();
+  const n = d.nodes.find(x => x.id === selectedNodeId);
+  const titleEl = document.getElementById("exTitle");
+  const bodyEl = document.getElementById("exBody");
+  const glossEl = document.getElementById("exGlossary");
+  const editBtn = document.getElementById("editNodeBtn");
+  const counterEl = document.getElementById("exStepCounter");
+
+  if (n) {
+    const showTitle = (simpleMode && n.simpleTitle) ? n.simpleTitle : n.title;
+    const showDesc = (simpleMode && n.simpleDesc) ? n.simpleDesc : n.desc;
+    titleEl.textContent = `${n.step} — ${showTitle}`;
+    bodyEl.textContent = showDesc;
+    if (simpleMode && n.glossary && n.glossary.length) {
+      glossEl.style.display = "block";
+      glossEl.open = false;
+      glossEl.innerHTML = `<summary>Tech Terms Explained Simply (${n.glossary.length})</summary><div class="glossary-list">` +
+        n.glossary.map(([term, def]) => `<div class="glossary-item"><b>${escapeHtml(term)}:</b> ${escapeHtml(def)}</div>`).join("") +
+        `</div>`;
+    } else {
+      glossEl.style.display = "none";
+    }
+    editBtn.style.display = "inline-flex";
+  } else {
+    titleEl.textContent = `${d.name} (${d.nodes.length} stages)` + (simpleMode ? " — Simple Explain Mode" : "");
+    bodyEl.innerHTML = simpleMode
+      ? "<b>Simple Explain Mode is ON:</b> Every box and arrow is shown in plain English. Click any box (or use <b>Walkthrough</b>) to see simple explanations and definitions for every technical term."
+      : "Drag nodes to rearrange, scroll to zoom, drag background to pan, double-click any node to edit text, or toggle <b>Simple Explain Mode</b> to simplify all technical terms.";
+    glossEl.style.display = "none";
+    editBtn.style.display = "none";
+  }
+  counterEl.textContent = walkthroughMode ? `Step ${walkthroughStep + 1} / ${d.nodes.length}` : "";
+}
+
+function toggleSimpleMode() {
+  simpleMode = !simpleMode;
+  const btn = document.getElementById("simpleBtn");
+  btn.textContent = "Simple Explain Mode: " + (simpleMode ? "On" : "Off");
+  btn.classList.toggle("explain-on", simpleMode);
+  renderDiagram();
+}
+
+function toggleWalkthrough() {
+  walkthroughMode = !walkthroughMode;
+  document.getElementById("walkBtn").textContent = "Walkthrough: " + (walkthroughMode ? "On" : "Off");
+  document.getElementById("walkBtn").classList.toggle("active", walkthroughMode);
+  if (walkthroughMode && cur().nodes.length) {
+    walkthroughStep = Math.min(walkthroughStep, cur().nodes.length - 1);
+    selectedNodeId = cur().nodes[walkthroughStep].id;
+  }
+  renderDiagram();
+}
+
+function stepWalk(delta) {
+  const nodes = cur().nodes;
+  if (!nodes.length) return;
+  if (!walkthroughMode) toggleWalkthrough();
+  walkthroughStep = (walkthroughStep + delta + nodes.length) % nodes.length;
+  selectedNodeId = nodes[walkthroughStep].id;
+  renderDiagram();
+}
+
+function toggleConnectMode() {
+  connectMode = !connectMode;
+  connectSourceId = null;
+  viewport.classList.toggle("connect-mode", connectMode);
+  document.getElementById("connectBtn").classList.toggle("active", connectMode);
+  document.getElementById("connectBtn").textContent = connectMode ? "Click Source Node..." : "Connect Nodes";
+}
+
+function handleConnectClick(id) {
+  if (!connectSourceId) {
+    connectSourceId = id;
+    document.getElementById("connectBtn").textContent = "Click Target Node...";
+    return;
+  }
+  if (connectSourceId !== id) {
+    const label = prompt("Arrow label (optional):", "Data / Control");
+    if (label !== null) {
+      cur().edges.push({ from: connectSourceId, to: id, label: label.trim() });
+      saveState();
+    }
+  }
+  toggleConnectMode();
+  renderDiagram();
+}
+
+function addNode() {
+  const d = cur();
+  const id = "n" + Date.now();
+  const idx = d.nodes.length + 1;
+  d.nodes.push({
+    id,
+    step: `${String(idx).padStart(2, "0")} • CUSTOM`,
+    cat: "core",
+    x: Math.round((-panX + 260) / scale),
+    y: Math.round((-panY + 180) / scale),
+    title: "New Component",
+    sub: "Tech / Protocol",
+    desc: "Double-click this node to edit its title, stack, and plain-English explanation."
+  });
+  selectedNodeId = id;
+  saveState();
+  renderDiagram();
+}
+
+function deleteSelected() {
+  if (!selectedNodeId) return;
+  const n = cur().nodes.find(x => x.id === selectedNodeId);
+  const name = n ? n.title : "this node";
+  if (!confirm(`Delete "${name}" and its connected arrows?`)) return;
+  const d = cur();
+  d.nodes = d.nodes.filter(n => n.id !== selectedNodeId);
+  d.edges = d.edges.filter(e => e.from !== selectedNodeId && e.to !== selectedNodeId);
+  selectedNodeId = null;
+  saveState();
+  renderDiagram();
+}
+
+function openEditModal() {
+  const n = cur().nodes.find(x => x.id === selectedNodeId);
+  if (!n) return;
+  document.getElementById("mStep").value = n.step;
+  document.getElementById("mTitle").value = n.title;
+  document.getElementById("mSub").value = n.sub;
+  document.getElementById("mCat").value = n.cat;
+  document.getElementById("mDesc").value = n.desc;
+  document.getElementById("editModal").classList.add("open");
+}
+
+function closeEditModal() { document.getElementById("editModal").classList.remove("open"); }
+
+function saveEditModal() {
+  const n = cur().nodes.find(x => x.id === selectedNodeId);
+  if (!n) return;
+  n.step = document.getElementById("mStep").value.trim() || n.step;
+  n.title = document.getElementById("mTitle").value.trim() || n.title;
+  n.sub = document.getElementById("mSub").value.trim();
+  n.cat = document.getElementById("mCat").value;
+  n.desc = document.getElementById("mDesc").value.trim();
+  closeEditModal();
+  saveState();
+  renderDiagram();
+}
+
+function resetCurrent() {
+  if (!confirm(`Reset "${cur().name}" back to the default layout? Any custom edits on this diagram will be lost.`)) return;
+  diagrams[currentIdx] = structuredClone(DEFAULT_DIAGRAMS[currentIdx]);
+  selectedNodeId = null;
+  saveState();
+  renderDiagram();
+  fitToScreen();
+}
+
+function zoomBy(factor, cx, cy) {
+  const rect = viewport.getBoundingClientRect();
+  const px = cx !== undefined ? cx - rect.left : rect.width / 2;
+  const py = cy !== undefined ? cy - rect.top : rect.height / 2;
+  const newScale = Math.min(2.6, Math.max(0.3, scale * factor));
+  const ratio = newScale / scale;
+  panX = px - (px - panX) * ratio;
+  panY = py - (py - panY) * ratio;
+  scale = newScale;
+  applyTransform();
+}
+
+function fitToScreen() {
+  const nodes = cur().nodes;
+  if (!nodes.length) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  nodes.forEach(n => {
+    minX = Math.min(minX, n.x);
+    minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x + 240);
+    maxY = Math.max(maxY, n.y + 120);
+  });
+  const vw = viewport.clientWidth - 80;
+  const vh = viewport.clientHeight - 160;
+  scale = Math.min(1.05, Math.max(0.35, Math.min(vw / (maxX - minX), vh / (maxY - minY))));
+  panX = (viewport.clientWidth - (maxX - minX) * scale) / 2 - minX * scale;
+  panY = Math.max(30, (viewport.clientHeight - 120 - (maxY - minY) * scale) / 2 - minY * scale);
+  applyTransform();
+}
+
+function toggleTheme() { document.body.classList.toggle("dark"); }
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(cur(), null, 2)], { type: "application/json" });
+  downloadBlob(blob, `${cur().id}_flowchart.json`);
+}
+
+function exportSVG() {
+  const d = cur();
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  d.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x + 240); maxY = Math.max(maxY, n.y + 115); });
+  const pad = 40;
+  const w = (maxX - minX) + pad * 2;
+  const h = (maxY - minY) + pad * 2;
+  const ox = -minX + pad, oy = -minY + pad;
+
+  const catColors = { input: "#2563eb", core: "#7c3aed", sec: "#059669", warn: "#d97706", out: "#0f766e" };
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="background:#f8fafc;font-family:Segoe UI,Arial,sans-serif;">`;
+  svg += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#64748b"/></marker></defs>`;
+  d.edges.forEach(e => {
+    const a = d.nodes.find(n => n.id === e.from), b = d.nodes.find(n => n.id === e.to);
+    if (!a || !b) return;
+    const x1 = a.x + 115 + ox, y1 = a.y + 50 + oy, x2 = b.x + 115 + ox, y2 = b.y + 50 + oy;
+    svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>`;
+  });
+  d.nodes.forEach(n => {
+    const x = n.x + ox, y = n.y + oy, c = catColors[n.cat] || "#2563eb";
+    svg += `<rect x="${x}" y="${y}" width="230" height="96" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>`;
+    svg += `<rect x="${x}" y="${y}" width="230" height="6" rx="3" fill="${c}"/>`;
+    svg += `<text x="${x+12}" y="${y+26}" font-size="10" font-weight="700" fill="${c}">${escapeHtml(n.step)}</text>`;
+    svg += `<text x="${x+12}" y="${y+47}" font-size="13" font-weight="700" fill="#0f172a">${escapeHtml(n.title)}</text>`;
+    svg += `<text x="${x+12}" y="${y+68}" font-size="11" fill="#475569">${escapeHtml(n.sub)}</text>`;
+  });
+  svg += `</svg>`;
+  downloadBlob(new Blob([svg], { type: "image/svg+xml" }), `${cur().id}_flowchart.svg`);
+}
+
+function downloadBlob(blob, filename) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// Pan & Drag Events
+viewport.addEventListener("mousedown", (e) => {
+  if (e.target === viewport || e.target === world || e.target === edgesSvg) {
+    isPanning = true;
+    viewport.classList.add("panning");
+    panStart = { x: e.clientX - panX, y: e.clientY - panY };
+    selectedNodeId = null;
+    renderDiagram();
+  }
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (isPanning) {
+    panX = e.clientX - panStart.x;
+    panY = e.clientY - panStart.y;
+    applyTransform();
+  } else if (dragNode) {
+    const rect = world.getBoundingClientRect();
+    dragNode.x = Math.round((e.clientX - rect.left) / scale - dragOffset.x);
+    dragNode.y = Math.round((e.clientY - rect.top) / scale - dragOffset.y);
+    const dom = nodesLayer.querySelector(`[data-id="${dragNode.id}"]`);
+    if (dom) { dom.style.left = dragNode.x + "px"; dom.style.top = dragNode.y + "px"; }
+    renderEdges();
+  }
+});
+
+window.addEventListener("mouseup", () => {
+  if (dragNode) saveState();
+  isPanning = false;
+  dragNode = null;
+  viewport.classList.remove("panning");
+});
+
+viewport.addEventListener("wheel", (e) => {
+  if (e.target.closest(".explain-panel, .legend")) return;
+  e.preventDefault();
+  zoomBy(e.deltaY < 0 ? 1.1 : 0.9, e.clientX, e.clientY);
+}, { passive: false });
+
+window.addEventListener("keydown", (e) => {
+  if (document.getElementById("editModal").classList.contains("open")) return;
+  if (e.key === "ArrowRight") stepWalk(1);
+  if (e.key === "ArrowLeft") stepWalk(-1);
+  if (e.key === "Delete" || e.key === "Backspace") deleteSelected();
+});
+
+renderTabs();
+renderDiagram();
+setTimeout(fitToScreen, 40);
+</script>
+</body>
+</html>

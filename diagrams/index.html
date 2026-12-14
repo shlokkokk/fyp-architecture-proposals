@@ -1157,6 +1157,7 @@ function stepWalk(delta) {
 }
 
 function toggleConnectMode() {
+  if (!connectMode && !confirm("Enter Connect Nodes mode? Click a source node, then a target node to add an arrow.")) return;
   connectMode = !connectMode;
   connectSourceId = null;
   viewport.classList.toggle("connect-mode", connectMode);
@@ -1182,6 +1183,7 @@ function handleConnectClick(id) {
 }
 
 function addNode() {
+  if (!confirm(`Add a new node to "${cur().name}"?`)) return;
   const d = cur();
   const id = "n" + Date.now();
   const idx = d.nodes.length + 1;

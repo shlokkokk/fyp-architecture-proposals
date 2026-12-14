@@ -497,7 +497,7 @@ const DEFAULT_DIAGRAMS = [
         title: "Client AES-256-GCM", sub: "Blind Chunking • Zero Metadata",
         desc: "Project is encrypted on the requester's machine and split into blind shards (e.g., chunk_9a4f.bin) so no single worker sees the whole project.",
         simpleTitle: "Lock & Slice Into Pieces", simpleSub: "Encrypted Jigsaw Pieces",
-        simpleDesc: "Before leaving your laptop, the project is locked with a secret key and chopped into tiny unnamed pieces—so no teammate can see your whole file.",
+        simpleDesc: "Before leaving your laptop, the project is locked with a secret key and chopped into tiny unnamed pieces - so no teammate can see your whole file.",
         glossary: [["AES-256-GCM", "Bank-grade encryption that locks data and detects any tampering."], ["Blind Chunking", "Renaming pieces to random IDs like chunk_9a4f.bin with zero project details."]]
       },
       {
@@ -513,7 +513,7 @@ const DEFAULT_DIAGRAMS = [
         title: "WireGuard + QUIC Mesh", sub: "STUN/TURN NAT Hole-Punch",
         desc: "Connects laptops across different home and college Wi-Fi networks with end-to-end mTLS encryption and zero manual port-forwarding.",
         simpleTitle: "Private Encrypted Tunnel", simpleSub: "Connects Across Any Wi-Fi",
-        simpleDesc: "Connects laptops directly over home or college Wi-Fi using an encrypted tunnel—no router setup needed.",
+        simpleDesc: "Connects laptops directly over home or college Wi-Fi using an encrypted tunnel - no router setup needed.",
         glossary: [["WireGuard / QUIC", "Fast, modern encrypted networking protocols."], ["NAT Hole-Punching", "Technique that lets two laptops behind different Wi-Fi routers talk directly."], ["mTLS", "Two-way certificate check so only trusted team laptops can join."]]
       },
       {
@@ -521,8 +521,8 @@ const DEFAULT_DIAGRAMS = [
         title: "Rootless tmpfs Jail", sub: "RAM-Only • --network=none",
         desc: "Work-stealing pulls chunks sized to each GPU (RTX 4060 grabs 10 frames; GTX 1650 grabs 2).\n• Decrypted strictly inside a RAM-only tmpfs container with --network=none, --read-only, --cap-drop=ALL, seccomp, and cgroups CPU/VRAM caps.\n• Auto-wiped on lease end with zero SSD residue.",
         simpleTitle: "Locked RAM-Only Worker Box", simpleSub: "No Hard Drive • No Internet",
-        simpleDesc: "Each teammate's laptop pulls pieces matching its GPU speed (fast GPUs grab more, slower GPUs grab less—nobody waits on the slowest PC).\n• Everything runs inside a locked RAM-only box with zero internet and zero hard-drive writes. The moment a piece finishes, the worker's RAM is wiped clean.",
-        glossary: [["Work-Stealing", "Fast laptops grab more pieces automatically so nobody waits on the slowest PC."], ["tmpfs", "A temporary folder stored purely in RAM—leaves zero traces on the SSD."], ["--network=none", "Cuts off internet inside the box so data cannot be leaked."]]
+        simpleDesc: "Each teammate's laptop pulls pieces matching its GPU speed (fast GPUs grab more, slower GPUs grab less - nobody waits on the slowest PC).\n• Everything runs inside a locked RAM-only box with zero internet and zero hard-drive writes. The moment a piece finishes, the worker's RAM is wiped clean.",
+        glossary: [["Work-Stealing", "Fast laptops grab more pieces automatically so nobody waits on the slowest PC."], ["tmpfs", "A temporary folder stored purely in RAM - leaves zero traces on the SSD."], ["--network=none", "Cuts off internet inside the box so data cannot be leaked."]]
       },
       {
         id: "n6", step: "06 • MEMORY", cat: "warn", x: 1130, y: 420,
@@ -545,7 +545,7 @@ const DEFAULT_DIAGRAMS = [
         title: "Erasure-Coded Store", sub: "MinIO + Reed-Solomon SSDs",
         desc: "Finished chunks are stitched and stored redundantly across peer SSDs. Requester downloads the completed output anytime via Job ID.",
         simpleTitle: "Crash-Proof Final Storage", simpleSub: "Ready to Download Anytime",
-        simpleDesc: "All finished pieces are stitched together and saved across multiple laptops—so even if one laptop dies, your final video/model is still safe.",
+        simpleDesc: "All finished pieces are stitched together and saved across multiple laptops - so even if one laptop dies, your final video/model is still safe.",
         glossary: [["Reed-Solomon Erasure Coding", "Splits saved files with recovery math (like RAID) so losing a drive doesn't lose data."]]
       }
     ],
@@ -570,23 +570,23 @@ const DEFAULT_DIAGRAMS = [
         desc: "Incoming traffic (normal users + DDoS SYN/UDP floods) hits the Linux network card.",
         simpleTitle: "Incoming Internet Traffic", simpleSub: "Real Users + Attack Floods",
         simpleDesc: "Every web request or attack packet arrives here at the computer's network card.",
-        glossary: [["NIC", "Network Interface Card—the port/chip where internet data enters the computer."], ["L2/L3/L4", "Basic network address layers (MAC, IP, TCP/UDP port)."]]
+        glossary: [["NIC", "Network Interface Card - the port/chip where internet data enters the computer."], ["L2/L3/L4", "Basic network address layers (MAC, IP, TCP/UDP port)."]]
       },
       {
         id: "n2", step: "02 • DRIVER", cat: "core", x: 350, y: 210,
         title: "eBPF / XDP Fast Path", sub: "Rust (aya) • XDP_DRV Ring",
-        desc: "100% pure software attached directly inside the Linux NIC driver RX ring (XDP_DRV with XDP_GENERIC fallback).\n• Inspects L2/L3/L4 headers in nanoseconds BEFORE Linux allocates sk_buff memory or wakes the OS network stack—dropping floods at line rate.",
+        desc: "100% pure software attached directly inside the Linux NIC driver RX ring (XDP_DRV with XDP_GENERIC fallback).\n• Inspects L2/L3/L4 headers in nanoseconds BEFORE Linux allocates sk_buff memory or wakes the OS network stack - dropping floods at line rate.",
         simpleTitle: "Front-Door Packet Filter", simpleSub: "Checks Packets Before OS Memory",
-        simpleDesc: "Normally, Linux does heavy paperwork (allocating sk_buff memory and walking 5 layers) for every packet before iptables even checks it—so DDoS floods kill the CPU.\n• Our eBPF/XDP program sits right inside the network card driver (100% pure software) and drops bad packets in nanoseconds before Linux wastes any memory.",
-        glossary: [["eBPF / XDP", "Linux feature that runs tiny verified programs directly inside the network driver."], ["sk_buff", "Linux's heavy memory wrapper created for every normal packet—skipping it saves massive CPU."]]
+        simpleDesc: "Normally, Linux does heavy paperwork (allocating sk_buff memory and walking 5 layers) for every packet before iptables even checks it - so DDoS floods kill the CPU.\n• Our eBPF/XDP program sits right inside the network card driver (100% pure software) and drops bad packets in nanoseconds before Linux wastes any memory.",
+        glossary: [["eBPF / XDP", "Linux feature that runs tiny verified programs directly inside the network driver."], ["sk_buff", "Linux's heavy memory wrapper created for every normal packet - skipping it saves massive CPU."]]
       },
       {
         id: "n3", step: "03 • DECISION", cat: "sec", x: 660, y: 65,
         title: "XDP_DROP (Line-Rate)", sub: "Zero sk_buff • Token Bucket",
         desc: "Known bad IPs, malformed headers, and rate-limit violators are dropped instantly at the driver door with near-zero CPU cost.",
         simpleTitle: "Instant Drop at Front Door", simpleSub: "Blocks Attacks With Zero Lag",
-        simpleDesc: "Bad packets and flooders are thrown away immediately at the driver—before they can slow down the server.",
-        glossary: [["XDP_DROP", "Fastest possible drop command in Linux—discards the packet right off the wire."], ["Token Bucket", "A fair speed-limit rule per IP so one spammer can't hog bandwidth."]]
+        simpleDesc: "Bad packets and flooders are thrown away immediately at the driver - before they can slow down the server.",
+        glossary: [["XDP_DROP", "Fastest possible drop command in Linux - discards the packet right off the wire."], ["Token Bucket", "A fair speed-limit rule per IP so one spammer can't hog bandwidth."]]
       },
       {
         id: "n4", step: "04 • TELEMETRY", cat: "core", x: 660, y: 350,
@@ -594,7 +594,7 @@ const DEFAULT_DIAGRAMS = [
         desc: "Tracks SYN/ACK ratios, entropy, and burst velocity per CPU core with fixed LRU memory caps so attackers cannot OOM the kernel.",
         simpleTitle: "Ultra-Fast Traffic Counters", simpleSub: "Fixed-Size Per-Core Memory",
         simpleDesc: "Counts how fast each IP is sending traffic on each CPU core. Uses a fixed memory cap so attackers can never crash the system by flooding it.",
-        glossary: [["Per-CPU Map", "Each CPU core has its own counter so cores never wait on each other."], ["LRU", "Least Recently Used—automatically overwrites oldest entries when memory is full."]]
+        glossary: [["Per-CPU Map", "Each CPU core has its own counter so cores never wait on each other."], ["LRU", "Least Recently Used - automatically overwrites oldest entries when memory is full."]]
       },
       {
         id: "n5", step: "05 • BRAIN", cat: "core", x: 980, y: 350,
@@ -641,7 +641,7 @@ const DEFAULT_DIAGRAMS = [
         title: "Target URL / Repo / Image", sub: "Roles: Guest, User A/B, Admin",
         desc: "Minimal input: target URL and/or GitHub repo/Docker image, plus Twin-Only vs. Authorized-Live mode toggle.",
         simpleTitle: "Website Link or Code Repo", simpleSub: "Optional Test Accounts",
-        simpleDesc: "You only give a website URL, GitHub repo, or Docker app—plus optional test logins (Guest, User A, User B, Admin) to test cross-user hacking.",
+        simpleDesc: "You only give a website URL, GitHub repo, or Docker app - plus optional test logins (Guest, User A, User B, Admin) to test cross-user hacking.",
         glossary: [["IDOR / BOLA", "Bug where User A can view or edit User B's private data by changing an ID."]]
       },
       {
@@ -665,24 +665,24 @@ const DEFAULT_DIAGRAMS = [
         title: "Neo4j Attack Graph + MCTS", sub: "Multi-Hop Chaining Planner",
         desc: "Maps endpoints, tokens, and roles into Neo4j; uses Monte Carlo Tree Search to chain small bugs (e.g., IDOR -> token leak -> SSRF).",
         simpleTitle: "Connect-the-Dots Attack Map", simpleSub: "Chains Small Bugs Together",
-        simpleDesc: "Draws a map of how pages, logins, and APIs connect—then uses smart game-AI search to chain small bugs into a real multi-step hack.",
-        glossary: [["Neo4j", "A graph database that stores connections between pages, users, and APIs."], ["MCTS", "Monte Carlo Tree Search—AI planning algorithm (like chess AI) to find winning attack chains."]]
+        simpleDesc: "Draws a map of how pages, logins, and APIs connect - then uses smart game-AI search to chain small bugs into a real multi-step hack.",
+        glossary: [["Neo4j", "A graph database that stores connections between pages, users, and APIs."], ["MCTS", "Monte Carlo Tree Search - AI planning algorithm (like chess AI) to find winning attack chains."]]
       },
       {
         id: "n5", step: "05 • SAFETY", cat: "warn", x: 960, y: 80,
         title: "Blast-Radius & Allowlist", sub: "Live Target Guardrails",
         desc: "Blocks destructive payloads (RCE, DROP TABLE, H2 race floods) on live targets; routes them strictly to the local twin.",
         simpleTitle: "Live-Site Safety Brakes", simpleSub: "Blocks Destructive Tests Online",
-        simpleDesc: "Prevents the scanner from ever crashing or deleting data on a real live website—dangerous tests are forced into the local copy instead.",
+        simpleDesc: "Prevents the scanner from ever crashing or deleting data on a real live website - dangerous tests are forced into the local copy instead.",
         glossary: [["Blast-Radius", "How much damage a test payload could cause if run on a live server."]]
       },
       {
         id: "n6", step: "06 • TWIN", cat: "sec", x: 960, y: 310,
         title: "Isolated Docker Target Twin", sub: "0% False-Positive Gate",
-        desc: "Spins up a local container copy of the target app and runs the full multi-hop exploit chain.\n• Zero-False-Positive Gate: Unverified LLM guesses are NEVER reported—only findings with a deterministic, replayable PoC inside the Twin pass.",
+        desc: "Spins up a local container copy of the target app and runs the full multi-hop exploit chain.\n• Zero-False-Positive Gate: Unverified LLM guesses are NEVER reported - only findings with a deterministic, replayable PoC inside the Twin pass.",
         simpleTitle: "Safe Local Copy (0% Fake Bugs)", simpleSub: "Proves Every Exploit Works",
-        simpleDesc: "Normal scanners dump 500 false alarms. Instead, we boot a safe clone of the website locally in Docker and actually run the attack chain.\n• If the exploit doesn't work inside the clone, it is never reported—giving you 0% false positives and a replayable proof script.",
-        glossary: [["Docker Target Twin", "An isolated local container copy of the target app."], ["PoC", "Proof-of-Concept—a working replayable script proving the bug is 100% real."]]
+        simpleDesc: "Normal scanners dump 500 false alarms. Instead, we boot a safe clone of the website locally in Docker and actually run the attack chain.\n• If the exploit doesn't work inside the clone, it is never reported - giving you 0% false positives and a replayable proof script.",
+        glossary: [["Docker Target Twin", "An isolated local container copy of the target app."], ["PoC", "Proof-of-Concept - a working replayable script proving the bug is 100% real."]]
       },
       {
         id: "n7", step: "07 • PATCH", cat: "out", x: 1270, y: 200,
@@ -718,7 +718,7 @@ const DEFAULT_DIAGRAMS = [
       {
         id: "n2", step: "02 • DRIVER", cat: "core", x: 420, y: 220,
         title: "Cross-Platform MicroVM Driver", sub: "Firecracker / crosvm / libkrun",
-        desc: "Production-grade 1-microVM-per-tab across every platform:\n• Linux: Firecracker KVM (~125ms boot, ~5MB VMM overhead).\n• Windows (Home & Pro): Google's Rust-based crosvm (--features whpx) on Windows Hypervisor Platform—sandboxes every virtual device in its own child process.\n• macOS: libkrun directly on Apple Hypervisor.framework with virtio-vsock + virtio-gpu (Vulkan->Metal) for 60 FPS GPU-accelerated WebRTC.\n• Phones (Android/iOS): OS forbids third-party KVM, so phones use Zero-Server 3-Tier: (1) P2P Personal Home PC Gateway, (2) Peer Mesh Offload, or (3) Offline Android isolatedProcess / iOS nonPersistent sandbox.",
+        desc: "Production-grade 1-microVM-per-tab across every platform:\n• Linux: Firecracker KVM (~125ms boot, ~5MB VMM overhead).\n• Windows (Home & Pro): Google's Rust-based crosvm (--features whpx) on Windows Hypervisor Platform - sandboxes every virtual device in its own child process.\n• macOS: libkrun directly on Apple Hypervisor.framework with virtio-vsock + virtio-gpu (Vulkan->Metal) for 60 FPS GPU-accelerated WebRTC.\n• Phones (Android/iOS): OS forbids third-party KVM, so phones use Zero-Server 3-Tier: (1) P2P Personal Home PC Gateway, (2) Peer Mesh Offload, or (3) Offline Android isolatedProcess / iOS nonPersistent sandbox.",
         simpleTitle: "Production MicroVM Engine", simpleSub: "1 MicroVM/Tab • Zero-Server Phone Tiers",
         simpleDesc: "Each desktop runs real hardware-isolated microVMs locally (separate OS kernel per tab):\n• Linux: AWS Firecracker (~125ms boot).\n• Windows (Home & Pro): Google crosvm (Rust, multi-process) using Windows' built-in WHPX hypervisor.\n• macOS: libkrun on Apple Hypervisor.framework with Apple GPU acceleration for smooth 60 FPS streaming.\n• Phones (Android/iOS): Since mobile OSes block third-party VMs, phones stream from (1) your own Home PC over WireGuard, (2) a Peer Mesh node, or (3) use an offline on-device sandbox (Android isolatedProcess / iOS nonPersistent).",
         glossary: [["crosvm (WHPX)", "Google's memory-safe Rust microVM engine on Windows Home & Pro via WHPX."], ["libkrun (macOS)", "Firecracker-style microVM on Apple Hypervisor.framework with GPU-to-Metal acceleration."], ["Firecracker", "AWS's ultra-fast Rust microVM (~125 ms boot) on Linux KVM."], ["3-Tier Phone Mode", "P2P Home PC Gateway, Peer Mesh Offload, or offline Android isolatedProcess / iOS nonPersistent sandbox."]]
@@ -728,7 +728,7 @@ const DEFAULT_DIAGRAMS = [
         title: "CoW RAM/Disk + Hibernation", sub: "KSM/APFS • SIGSTOP/zram",
         desc: "Read-only Copy-on-Write sharing + Auto-Hibernation:\n• Linux uses OverlayFS + KSM (~150-250MB/tab); macOS uses APFS 0-byte clonefile + memory ballooning; Windows uses crosvm sparse CoW disks.\n• Security: Only identical read-only base pages are shared; any write triggers hardware Copy-on-Write into a private page so Tab A can never read or overwrite Tab B.\n• Idle tabs >60s freeze via SIGSTOP/zram (0% CPU).",
         simpleTitle: "Smart RAM Sharing & Freeze", simpleSub: "Saves RAM • 0% Idle CPU",
-        simpleDesc: "Think of 10 students sharing 1 printed textbook (read-only Chrome/OS base) while each gets a private notebook:\n• If Tab A downloads malware or edits memory, Copy-on-Write gives it a private copy—Tab B never sees it and can't be touched.\n• Tabs untouched for 60 seconds automatically freeze (SIGSTOP/zram) to use 0% CPU.",
+        simpleDesc: "Think of 10 students sharing 1 printed textbook (read-only Chrome/OS base) while each gets a private notebook:\n• If Tab A downloads malware or edits memory, Copy-on-Write gives it a private copy - Tab B never sees it and can't be touched.\n• Tabs untouched for 60 seconds automatically freeze (SIGSTOP/zram) to use 0% CPU.",
         glossary: [["KSM / APFS Clone", "Shares identical read-only memory/disk pages; edits trigger private Copy-on-Write."], ["SIGSTOP / zram", "Pauses idle tabs and compresses their memory until you click back."]]
       },
       {
@@ -736,7 +736,7 @@ const DEFAULT_DIAGRAMS = [
         title: "WebRTC Pixel/Audio Stream", sub: "VP9/H.264 • Adaptive FPS",
         desc: "Streams only harmless video pixels to the user (60 FPS scrolling, 5 FPS static) and forwards mouse/keyboard events back.",
         simpleTitle: "Harmless Video Pixel Stream", simpleSub: "Smooth Scroll • Low Bandwidth",
-        simpleDesc: "Sends only safe video pixels and audio to your screen, and sends your mouse clicks back—never any raw website scripts.",
+        simpleDesc: "Sends only safe video pixels and audio to your screen, and sends your mouse clicks back - never any raw website scripts.",
         glossary: [["Adaptive FPS", "Uses 60 frames/sec when scrolling and drops to 5 frames/sec when reading still text."]]
       },
       {
@@ -752,16 +752,16 @@ const DEFAULT_DIAGRAMS = [
         title: "Syscall Tripwire & Honeypot", sub: "Auto-Kill + Forensic IOC Report",
         desc: "eBPF/seccomp watches for sneaky shell spawns, C2 beacons, or silent clipboard/mic probing. On violation, instantly kills the tab and generates an IOC incident report.",
         simpleTitle: "Sneaky-Behaviour Tripwire", simpleSub: "Auto-Kills & Reports Attacks",
-        simpleDesc: "If a website tries anything sneaky—like spawning a hidden shell, probing your webcam, or sending secret background data—it kills the tab instantly and files a report.",
+        simpleDesc: "If a website tries anything sneaky - like spawning a hidden shell, probing your webcam, or sending secret background data - it kills the tab instantly and files a report.",
         glossary: [["Syscall Tripwire", "Real-time monitor that catches forbidden OS actions the millisecond they happen."], ["IOC Report", "Forensic summary of the attacker's URL, IP, and blocked behaviour."]]
       },
       {
         id: "n7", step: "07 • WIPE", cat: "out", x: 1140, y: 220,
         title: "Instant Tab Self-Destruct", sub: "Zero Disk Residue",
-        desc: "Closing the tab destroys the microVM and ephemeral memory in milliseconds—zero malware persistence.",
+        desc: "Closing the tab destroys the microVM and ephemeral memory in milliseconds - zero malware persistence.",
         simpleTitle: "Instant Wipe on Tab Close", simpleSub: "Zero Traces Left Behind",
         simpleDesc: "The moment you click 'X' to close the tab, that entire disposable environment is destroyed in milliseconds.",
-        glossary: [["Ephemeral", "Temporary—vanishes completely with zero files saved to disk."]]
+        glossary: [["Ephemeral", "Temporary - vanishes completely with zero files saved to disk."]]
       }
     ],
     edges: [
@@ -816,7 +816,7 @@ const DEFAULT_DIAGRAMS = [
         title: "Grounded Async LLM Lifter", sub: "No Raw-Hex Guessing",
         desc: "Renames cryptic functions (FUN_00401a20) and adds comments strictly grounded in Ghidra structure + Frida runtime API truth.",
         simpleTitle: "Evidence-Based AI Cleanup", simpleSub: "Renames Ugly Code Clearly",
-        simpleDesc: "Uses AI to rename ugly functions like FUN_00401a20 into clear names like decrypt_payload()—strictly based on real observed behavior, never guessing.",
+        simpleDesc: "Uses AI to rename ugly functions like FUN_00401a20 into clear names like decrypt_payload() - strictly based on real observed behavior, never guessing.",
         glossary: [["Grounded LLM", "AI that only names/explains code using verified static + runtime facts."]]
       },
       {
@@ -855,7 +855,7 @@ const DEFAULT_DIAGRAMS = [
         title: "Hidden Background Virtual Display", sub: "Android 14+ • Wireless ADB",
         desc: "Instead of hijacking your physical screen, the agent spawns a hidden virtual display via Wireless Debugging / Android VirtualDisplay.\n• You keep using your phone normally while the agent works in the background (with an optional live-view thumbnail).",
         simpleTitle: "Hidden Second Screen on Phone", simpleSub: "Doesn't Hijack Your Screen",
-        simpleDesc: "Normally, phone automation locks your screen while clicking around. Here, the agent opens apps on a hidden background virtual screen—so you can keep watching YouTube or texting while it works.",
+        simpleDesc: "Normally, phone automation locks your screen while clicking around. Here, the agent opens apps on a hidden background virtual screen - so you can keep watching YouTube or texting while it works.",
         glossary: [["Virtual Display", "A hidden second screen inside Android where apps run invisibly in the background."], ["Wireless ADB", "Android's built-in debugging permission that lets the app control the virtual screen."]]
       },
       {
@@ -863,8 +863,8 @@ const DEFAULT_DIAGRAMS = [
         title: "UI-Tree + On-Device OCR + Vision", sub: "Universal App & Web Control",
         desc: "Parses any installed app or webpage without app-specific APIs by combining Accessibility UI-trees, on-device OCR, and screenshots.",
         simpleTitle: "Reads Any App (Tree + OCR + Vision)", simpleSub: "Works With Every App",
-        simpleDesc: "Combines Android's button tree, on-device text reading (OCR), and screenshots so it can understand and use literally any app on your phone—even apps without APIs.",
-        glossary: [["OCR", "Optical Character Recognition—reads text directly from the screen image."], ["UI-Tree", "Android's live list of buttons, labels, and text boxes."]]
+        simpleDesc: "Combines Android's button tree, on-device text reading (OCR), and screenshots so it can understand and use literally any app on your phone - even apps without APIs.",
+        glossary: [["OCR", "Optical Character Recognition - reads text directly from the screen image."], ["UI-Tree", "Android's live list of buttons, labels, and text boxes."]]
       },
       {
         id: "n4", step: "04 • REASON", cat: "core", x: 700, y: 315,
@@ -872,7 +872,7 @@ const DEFAULT_DIAGRAMS = [
         desc: "Zero centralized backend server: Bring Your Own Model (BYOM) connects directly to OpenAI-compatible, Anthropic, Gemini, OpenRouter, or local endpoints.",
         simpleTitle: "Bring Your Own AI Model (BYOM)", simpleSub: "Zero Central Server • Private",
         simpleDesc: "There is no middleman server reading your data. You plug in your own API key or account (Gemini, Claude, OpenAI, OpenRouter, or a local model).",
-        glossary: [["BYOM", "Bring Your Own Model—connects directly to your chosen AI provider with no central server."]]
+        glossary: [["BYOM", "Bring Your Own Model - connects directly to your chosen AI provider with no central server."]]
       },
       {
         id: "n5", step: "05 • GATE", cat: "warn", x: 1030, y: 200,
@@ -902,7 +902,7 @@ const DEFAULT_DIAGRAMS = [
   }
 ];
 
-let diagrams = JSON.parse(localStorage.getItem("fyp_diagrams_v10") || "null") || structuredClone(DEFAULT_DIAGRAMS);
+let diagrams = JSON.parse(localStorage.getItem("fyp_diagrams_v11") || "null") || structuredClone(DEFAULT_DIAGRAMS);
 let currentIdx = 0;
 let selectedNodeId = null;
 let simpleMode = false;
@@ -922,7 +922,7 @@ const edgesSvg = document.getElementById("edgesSvg");
 const tabsEl = document.getElementById("tabs");
 
 function saveState() {
-  localStorage.setItem("fyp_diagrams_v10", JSON.stringify(diagrams));
+  localStorage.setItem("fyp_diagrams_v11", JSON.stringify(diagrams));
 }
 
 function cur() { return diagrams[currentIdx]; }
@@ -1105,7 +1105,7 @@ function updateExplainPanel() {
   if (n) {
     const showTitle = (simpleMode && n.simpleTitle) ? n.simpleTitle : n.title;
     const showDesc = (simpleMode && n.simpleDesc) ? n.simpleDesc : n.desc;
-    titleEl.textContent = `${n.step} — ${showTitle}`;
+    titleEl.textContent = `${n.step}: ${showTitle}`;
     bodyEl.textContent = showDesc;
     if (simpleMode && n.glossary && n.glossary.length) {
       glossEl.style.display = "block";
@@ -1118,7 +1118,7 @@ function updateExplainPanel() {
     }
     editBtn.style.display = "inline-flex";
   } else {
-    titleEl.textContent = `${d.name} (${d.nodes.length} stages)` + (simpleMode ? " — Simple Explain Mode" : "");
+    titleEl.textContent = `${d.name} (${d.nodes.length} stages)` + (simpleMode ? " (Simple Explain Mode)" : "");
     bodyEl.innerHTML = simpleMode
       ? "<b>Simple Explain Mode is ON:</b> Every box and arrow is shown in plain English. Click any box (or use <b>Walkthrough</b>) to see simple explanations and definitions for every technical term."
       : "Drag nodes to rearrange, scroll to zoom, drag background to pan, double-click any node to edit text, or toggle <b>Simple Explain Mode</b> to simplify all technical terms.";

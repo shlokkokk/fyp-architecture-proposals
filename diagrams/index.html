@@ -411,6 +411,7 @@
   <div class="sep"></div>
   <button class="btn" onclick="exportSVG()">Export SVG</button>
   <button class="btn" onclick="exportJSON()">Export JSON</button>
+  <button class="btn" id="autoSaveBtn" onclick="toggleAutoSave()">Auto-Save: Off</button>
   <button class="btn" onclick="resetCurrent()">Reset Layout</button>
   <button class="btn" onclick="toggleTheme()">Theme</button>
 </div>
@@ -903,7 +904,8 @@ const DEFAULT_DIAGRAMS = [
   }
 ];
 
-let diagrams = JSON.parse(localStorage.getItem("fyp_diagrams_v11") || "null") || structuredClone(DEFAULT_DIAGRAMS);
+let autoSave = localStorage.getItem("fyp_autosave_v1") === "true";
+let diagrams = (autoSave && JSON.parse(localStorage.getItem("fyp_diagrams_v11") || "null")) || structuredClone(DEFAULT_DIAGRAMS);
 let currentIdx = 0;
 let selectedNodeId = null;
 let simpleMode = false;
@@ -943,7 +945,21 @@ const edgesSvg = document.getElementById("edgesSvg");
 const tabsEl = document.getElementById("tabs");
 
 function saveState() {
+  if (!autoSave) return;
   localStorage.setItem("fyp_diagrams_v11", JSON.stringify(diagrams));
+}
+
+function toggleAutoSave() {
+  autoSave = !autoSave;
+  localStorage.setItem("fyp_autosave_v1", String(autoSave));
+  const btn = document.getElementById("autoSaveBtn");
+  btn.textContent = "Auto-Save: " + (autoSave ? "On" : "Off");
+  btn.classList.toggle("active", autoSave);
+  if (autoSave) {
+    saveState();
+  } else {
+    localStorage.removeItem("fyp_diagrams_v11");
+  }
 }
 
 function cur() { return diagrams[currentIdx]; }
@@ -1423,6 +1439,9 @@ window.addEventListener("keydown", (e) => {
 
 renderTabs();
 renderDiagram();
+const autoBtn = document.getElementById("autoSaveBtn");
+autoBtn.textContent = "Auto-Save: " + (autoSave ? "On" : "Off");
+autoBtn.classList.toggle("active", autoSave);
 setTimeout(fitToScreen, 40);
 </script>
 </body>

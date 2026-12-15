@@ -750,12 +750,12 @@ const DEFAULT_DIAGRAMS = [
         glossary: [["Egress Gate", "Checks every connection/file trying to leave the sandbox and asks the user first."], ["CDR Airlock", "Rebuilds downloaded PDFs/images cleanly so hidden malware is destroyed."], ["EXIF Scrub", "Strips hidden camera/GPS location data from files before uploading."]]
       },
       {
-        id: "n6", step: "06 • TRIPWIRE", cat: "sec", x: 780, y: 220,
-        title: "Syscall Tripwire & Honeypot", sub: "Auto-Kill + Forensic IOC Report",
-        desc: "eBPF/seccomp watches for sneaky shell spawns, C2 beacons, or silent clipboard/mic probing. On violation, instantly kills the tab and generates an IOC incident report.",
-        simpleTitle: "Sneaky-Behaviour Tripwire", simpleSub: "Auto-Kills & Reports Attacks",
-        simpleDesc: "If a website tries anything sneaky - like spawning a hidden shell, probing your webcam, or sending secret background data - it kills the tab instantly and files a report.",
-        glossary: [["Syscall Tripwire", "Real-time monitor that catches forbidden OS actions the millisecond they happen."], ["IOC Report", "Forensic summary of the attacker's URL, IP, and blocked behaviour."]]
+        id: "n6", step: "06 • IMMUNE", cat: "sec", x: 780, y: 220,
+        title: "Tripwire -> Deep Unpack -> Auto-Fix", sub: "Freeze -> Frida/Ghidra -> eBPF",
+        desc: "On any sneaky exploit (shell spawn, C2 beacon, syscall probe), the tripwire freezes the microVM snapshot instead of just wiping it.\n• Deep Analysis: Frida dumps unpacked RAM; Ghidra + scoped angr extract C2 servers, TLS/JA3 fingerprints, and YARA rules.\n• Auto-Fix: Shadow-tests a fix in a twin and pushes live eBPF/XDP network blocks + updated CDR Airlock rules.",
+        simpleTitle: "Tripwire -> Deep Analysis -> Fix", simpleSub: "Freezes Virus, Unpacks & Blocks It",
+        simpleDesc: "If a site tries anything sneaky, the browser freezes that tab like a crime scene, unpacks the hidden malware in RAM (Frida + Ghidra + angr) to find its attacker servers, and automatically pushes a verified firewall & browser fix so nobody else gets hit.",
+        glossary: [["Syscall Tripwire", "Real-time monitor that catches forbidden OS actions the millisecond they happen."], ["Frida / Ghidra / angr", "Dumps hidden malware from RAM, lifts its code, and cracks secret trigger locks."], ["eBPF/XDP Auto-Fix", "Kernel firewall rule pushed automatically after shadow-testing so the whole network is immune."]]
       },
       {
         id: "n7", step: "07 • WIPE", cat: "out", x: 1140, y: 220,
@@ -905,7 +905,7 @@ const DEFAULT_DIAGRAMS = [
 ];
 
 let autoSave = localStorage.getItem("fyp_autosave_v1") === "true";
-let diagrams = (autoSave && JSON.parse(localStorage.getItem("fyp_diagrams_v11") || "null")) || structuredClone(DEFAULT_DIAGRAMS);
+let diagrams = (autoSave && JSON.parse(localStorage.getItem("fyp_diagrams_v12") || "null")) || structuredClone(DEFAULT_DIAGRAMS);
 let currentIdx = 0;
 let selectedNodeId = null;
 let simpleMode = false;
@@ -946,7 +946,7 @@ const tabsEl = document.getElementById("tabs");
 
 function saveState() {
   if (!autoSave) return;
-  localStorage.setItem("fyp_diagrams_v11", JSON.stringify(diagrams));
+  localStorage.setItem("fyp_diagrams_v12", JSON.stringify(diagrams));
 }
 
 function toggleAutoSave() {
@@ -958,7 +958,7 @@ function toggleAutoSave() {
   if (autoSave) {
     saveState();
   } else {
-    localStorage.removeItem("fyp_diagrams_v11");
+    localStorage.removeItem("fyp_diagrams_v12");
   }
 }
 

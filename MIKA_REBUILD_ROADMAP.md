@@ -37,7 +37,8 @@ A Kotlin + Jetpack Compose Android AI assistant app. Two Gradle modules:
 |--------|--------|--------|
 | `main` | Latest upstream (commit `34004a8`) | ✅ Base for rebrand |
 | `dev-preview` | 8 unique commits ahead of main's ancestor | ⚠️ Merge into rebrand branch first |
-| `main-shlok-pc` | Behind main by ~20 commits, 0 unique commits | 🗑️ Stale — safe to delete |
+| `feat/*` & `fix/*` (55 branches) | Diverging commits vs. `main` & `dev-preview` (some squash-merged upstream, some unique) | ⚠️ Triage & cherry-pick any unmerged features before Phase 1 |
+| `main-shlok-pc` | Behind main by ~20 commits, 0 unique commits | 🗑️ Stale - safe to delete |
 | `feat/capsule-dynamic-island` | Merged into dev-preview | ✅ Covered |
 | `feat/capsule-shortcut-dock` | Merged into dev-preview | ✅ Covered |
 | `feat/ui-remaining-card-notes` | Merged into dev-preview | ✅ Covered |
@@ -201,7 +202,7 @@ Settings Home  (8 icon cards)
 
 | Phase | Name | Risk | What Changes |
 |-------|------|------|-------------|
-| 0 | Branch Consolidation | Low | Git only |
+| 0 | Branch Consolidation & Multi-Agent Setup | Low | Git triage + `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`, `docs/TASKS.md` |
 | 1 | Package & Identity Rebrand | Medium | Names/paths only, no logic |
 | 2 | Chinese/CJK Cleanup | Low | Comments + docs only |
 | 3 | i18n Architecture | Medium | Extract strings to XML |
@@ -268,6 +269,10 @@ Settings Home  (8 icon cards)
 - Ensure capsule + overlay screens look correct in both modes
 
 ### 7C — New User Experience Features
+
+**User-Customizable AI Name & Wake-Word ("Hey [Name]")**
+- Allow users to rename the assistant in Settings (with `[APP_NAME]` as the default)
+- Propagate the custom name dynamically into `{{assistant}}` prompts, UI labels, and Siri-style voice/call wake-up triggers
 
 **First-Launch Onboarding Flow**
 - Currently: app opens straight to chat with no guidance
@@ -386,8 +391,9 @@ Settings Home  (8 icon cards)
 
 | Decision | Options | Status |
 |----------|---------|--------|
-| New app name | ~~???~~ | ✅ **Tiro** — locked in |
-| New package | `com.[org].[app]` | ✅ `com.shlok.tiro` |
+| New app name | Shortlist (`Ezer`, `Tandem`, `Tiro`, `Deft`, etc.) | ⏳ Pending final lock (`[APP_NAME]`) |
+| New package | `com.[org].[app]` | ⏳ Pending final name |
+| Clean Git history vs. keep upstream | Fresh squashed repo / Keep history | ⏳ Pending decision |
 | Keep Feishu companion | Keep / Remove | Keep — Lark has international users |
 | Keep Volcengine ASR | Keep as regional / Remove | Keep — valid option for CN users |
 | Docs strategy | English-only / Keep `docs/zh/` | Flatten to English-primary + archive CN |
@@ -395,11 +401,11 @@ Settings Home  (8 icon cards)
 | Phase 7 DI approach | Hilt / Manual / Koin | Hilt — standard for AOSP Android |
 | Phase 7 test framework | JUnit4 / JUnit5 | Keep JUnit4 (already in use) |
 
-### Why Tiro is changeable later
+### Why `[APP_NAME]` is changeable later
 The entire app is built name-agnostic:
-- UI: every string goes through `R.string.app_name` — one value change renames everywhere
-- AI prompts: use `{{assistant}}` template variable — persona layer handles it
-- Package: `com.shlok.tiro` → rename via Android Studio Refactor in one pass
+- UI: every string goes through `R.string.app_name` (and user-customizable preference) - one value change renames everywhere
+- AI prompts: use `{{assistant}}` template variable - persona layer handles it
+- Package: `com.[org].[app]` -> rename via Android Studio Refactor in one pass
 - If the team votes for a different name: 1 hour of work, not a week
 
 ---
@@ -423,7 +429,7 @@ The entire app is built name-agnostic:
 
 ## Appendix — Alternative Name Candidates
 
-> Current name: **Tiro** (locked). If the team ever revisits, here's the full shortlist with meanings. Any of these work — the app is built to rename in one pass.
+> Current placeholder: **`[APP_NAME]`** (pending final selection). Any of these work - the app is built to rename in one pass.
 
 | Name | Origin | Meaning | Why it works |
 |------|--------|---------|--------------|
